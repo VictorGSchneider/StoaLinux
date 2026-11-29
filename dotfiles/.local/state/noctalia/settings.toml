@@ -261,6 +261,7 @@ builtin = "Noctalia"
 community_palette = "Oxocarbon"
 custom_palette = "Stoa"
 mode = "dark"
+shell_mode = "dark"
 source = "custom"
 wallpaper_scheme = "m3-content"
 
@@ -298,6 +299,11 @@ title_scroll = "always"
 
 [widget.pill]
 type = "stoa/keybinds:pill"
+
+[widget.sysmon]
+font_scale = 1.06
+peek = true
+stat = "gpu_temp"
 
 [widget.tray]
 match_adjacent_spacing = true
