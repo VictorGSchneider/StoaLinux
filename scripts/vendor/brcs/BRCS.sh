@@ -37,7 +37,7 @@ BRCS_TMP_DIRS="${BRCS_TMP_DIRS:-/tmp /var/tmp}"
 # Age is the only honest signal here: a directory name under ~/.cache
 # rarely matches a binary name, so "is the program still installed" cannot
 # be asked reliably, but "has anything written here since April" can.
-BRCS_STALE_CACHE_DAYS="${BRCS_STALE_CACHE_DAYS:-90}"
+BRCS_STALE_CACHE_DAYS="${BRCS_STALE_CACHE_DAYS:-14}"
 
 # Caches that are regenerable but *expensive* -- model weights, browser
 # binaries, compiler output. Age alone is not reason enough to throw away
@@ -1137,6 +1137,8 @@ Options:
                         only the steps that touch your own files, for a
                         machine you do not administer. See below.
   --dry-run             Show what cleanup would do (use with --cleanup)
+  --cache-days N        Use with --cleanup: remove whole caches idle for N
+                        days or more (default 14; or BRCS_STALE_CACHE_DAYS)
   --list FILE           List contents of a backup file
   --schedule            Schedule the unattended cleanup two minutes after
                         each boot, as a root-owned systemd timer
@@ -1161,7 +1163,7 @@ Cleanup steps, in order:
    8  docker system prune                       drops stopped containers
    9  clear the Steam shader cache
   10  regenerable user caches: thumbnails, pip, npm, yarn
-  11  whole caches idle 90+ days -- programs you stopped using
+  11  whole caches idle 14+ days -- programs you stopped using
   12  leftovers: keep the 2 newest archives of each kind, and sweep
       .log/.bak older than 30 days from \$HOME, ~/.cache, and (.bak only)
       ~/.config and ~/.local/share. Never /var/log.
@@ -1177,7 +1179,7 @@ Runs seven steps, none of which call sudo even once:
    *  docker system prune, if you are in the docker group
    *  the Steam shader cache
    *  regenerable caches: thumbnails, pip, npm, yarn
-   *  whole caches idle 90+ days, as step 11 above
+   *  whole caches idle 14+ days, as step 11 above
    *  leftovers, as step 12 above
    *  your own files in /tmp and /var/tmp -- not other people's
 
@@ -1186,7 +1188,7 @@ skipped: they are not yours to clean without root. Space freed is
 measured on the filesystem holding \$HOME, which is often not /.
 
 Idle caches (step 11) are whole directories under ~/.cache that nothing
-has written to in BRCS_STALE_CACHE_DAYS (default 90) -- a program you
+has written to in BRCS_STALE_CACHE_DAYS (default 14) -- a program you
 stopped using, or removed. Age is read from the newest file anywhere
 inside, not the directory's own timestamp. Caches that are expensive
 rather than cheap to rebuild are kept whatever their age: huggingface,
@@ -1198,6 +1200,7 @@ Examples:
   $(basename "$0") --restore backup.zip     # Restore all from backup
   $(basename "$0") --dry-run --cleanup      # Preview cleanup actions
   $(basename "$0") --cleanup --unattended   # Safe subset only
+  $(basename "$0") --cleanup --cache-days 30  # Idle caches: 30+ days
   $(basename "$0") --list backup.zip        # Show backup contents
 
 Backups are written to: $BACKUP_DIR
@@ -1219,6 +1222,8 @@ while [ $# -gt 0 ]; do
         --dry-run)              DRY_RUN=1; shift ;;
         --unattended)           CLEANUP_SCOPE="safe"; shift ;;
         --user)                 CLEANUP_SCOPE="user"; shift ;;
+        --cache-days)           BRCS_STALE_CACHE_DAYS="${2:-}"; shift; [ $# -gt 0 ] && shift ;;
+        --cache-days=*)         BRCS_STALE_CACHE_DAYS="${1#*=}"; shift ;;
         --help|-h)              show_help; exit 0 ;;
         *)
             echo "Unknown option: $1"
@@ -1227,6 +1232,12 @@ while [ $# -gt 0 ]; do
             ;;
     esac
 done
+
+case "$BRCS_STALE_CACHE_DAYS" in
+    ''|*[!0-9]*|0)
+        echo "--cache-days / BRCS_STALE_CACHE_DAYS needs a positive whole number, got: '${BRCS_STALE_CACHE_DAYS}'"
+        exit 1 ;;
+esac
 
 # Execute CLI action if specified
 case "$ACTION" in
