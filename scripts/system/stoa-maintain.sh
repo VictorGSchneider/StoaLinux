@@ -15,6 +15,7 @@
 #   stoa-maintain --cleanup                # Full system cleanup
 #   stoa-maintain --dry-run --cleanup      # Preview cleanup actions
 #   stoa-maintain --cleanup --unattended   # Safe subset (what the boot job runs)
+#   stoa-maintain --cleanup --cache-days 30  # Stale caches: idle 30+ days (default 14)
 #   stoa-maintain --list backup.zip        # Show backup contents
 #   stoa-maintain --schedule               # Schedule cleanup at boot
 
@@ -128,7 +129,7 @@ STOA_TMP_DIRS="${STOA_TMP_DIRS:-/tmp /var/tmp}"
 # only honest signal: a directory name under ~/.cache rarely matches a
 # binary name, so "is it still installed" cannot be asked reliably, but
 # "has anything written here since April" can.
-STOA_STALE_CACHE_DAYS="${STOA_STALE_CACHE_DAYS:-90}"
+STOA_STALE_CACHE_DAYS="${STOA_STALE_CACHE_DAYS:-14}"
 
 # Regenerable but *expensive* — model weights, browser binaries, compiler
 # output. Age alone is not reason enough to throw away gigabytes of
@@ -1206,6 +1207,11 @@ show_help() {
     echo -e "${S}        Use with --cleanup. Prints each command it would run${R}"
     echo -e "${S}        instead of running it.${R}"
     echo ""
+    echo -e "    ${F}--cache-days N${R}"
+    echo -e "${S}        Use with --cleanup. A whole cache in ~/.cache is removed${R}"
+    echo -e "${S}        when nothing in it changed for N days (default 14).${R}"
+    echo -e "${S}        Also settable with STOA_STALE_CACHE_DAYS=N.${R}"
+    echo ""
 
     echo -e "  ${B}SCHEDULE${R}"
     echo -e "    ${F}--schedule${R}"
@@ -1228,7 +1234,7 @@ show_help() {
     echo -e "    ${F}stoa-maintain --restore FILE${R}"
     echo -e "    ${F}stoa-maintain --restore-interactive FILE${R}"
     echo -e "    ${F}stoa-maintain --list FILE${R}"
-    echo -e "    ${F}stoa-maintain --cleanup [--dry-run | --unattended | --user]${R}"
+    echo -e "    ${F}stoa-maintain --cleanup [--dry-run | --unattended | --user | --cache-days N]${R}"
     echo -e "    ${F}stoa-maintain --schedule [--dry-run | --user]${R}"
     echo -e "    ${F}stoa-maintain -h | --help${R}"
     echo ""
@@ -1248,6 +1254,8 @@ while [ $# -gt 0 ]; do
         --dry-run)              DRY_RUN=1; shift ;;
         --unattended)           CLEANUP_SCOPE="safe"; shift ;;
         --user)                 CLEANUP_SCOPE="user"; shift ;;
+        --cache-days)           STOA_STALE_CACHE_DAYS="${2:-}"; shift; [ $# -gt 0 ] && shift ;;
+        --cache-days=*)         STOA_STALE_CACHE_DAYS="${1#*=}"; shift ;;
         --help|-h)              show_help; exit 0 ;;
         *)
             echo -e "  ${T}Unknown option: $1${R}"
@@ -1256,6 +1264,12 @@ while [ $# -gt 0 ]; do
             ;;
     esac
 done
+
+case "$STOA_STALE_CACHE_DAYS" in
+    ''|*[!0-9]*|0)
+        echo -e "  ${T}--cache-days / STOA_STALE_CACHE_DAYS needs a positive whole number, got: '${STOA_STALE_CACHE_DAYS}'${R}"
+        exit 1 ;;
+esac
 
 # One-time housekeeping, after the parser so --dry-run stays a preview:
 # it must not move anything either.
