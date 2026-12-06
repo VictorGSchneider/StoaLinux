@@ -1,6 +1,16 @@
 {
+    "agent": {
+        "favorite_models": [],
+        "commit_message_model": {
+            "provider": "anthropic",
+            "model": "claude-sonnet-5-5",
+            "enable_thinking": false
+        },
+        "model_parameters": []
+    },
     "show_wrap_guides": true,
     "project_panel": {
+        "dock": "left",
         "folder_indicator": "chevron"
     },
     "proxy": "",
