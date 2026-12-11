@@ -37,7 +37,7 @@ MARGIN_X, MARGIN_TOP, MARGIN_BOTTOM = 120, 90, 140
 LIGHT, DARK, BRONZE = (236, 230, 216), (28, 26, 23), (196, 154, 92)
 DATA = os.environ.get("XDG_DATA_HOME", os.path.expanduser("~/.local/share")) + "/stoa"
 MODELS = os.environ.get("STOA_MODELS_DIR", os.path.expanduser("~/Models"))
-DEFAULT_MODEL = MODELS + "/sd_xl_turbo_1.0_fp16.safetensors"
+DEFAULT_MODEL = MODELS + "/imagem/sdxl-turbo/sd_xl_turbo_1.0_fp16.safetensors"
 # Memento wallpapers keep their un-annotated image here so the week bar can be
 # redrawn later (--refresh) without running the model again.
 BASE_DIR = DATA + "/walls-base"

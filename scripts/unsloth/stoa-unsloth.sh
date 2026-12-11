@@ -10,13 +10,13 @@
 #
 # Só escuta em 127.0.0.1 e com o túnel Cloudflare desligado (--no-cloudflare força
 # off também a opção "Start automatically" do Remote access na UI).
-# Modelos: os GGUFs de ~/Models/llm (os mesmos do LocalAI) entram como Custom Folder.
+# Modelos: os GGUFs de ~/Models/texto (os mesmos do LocalAI) entram como Custom Folder.
 # GPU pequena (6 GB): com um modelo carregado no LocalAI e outro aqui, falta VRAM;
 # `stoa-localai stop` libera o lado do LocalAI.
 ADDR="${STOA_UNSLOTH_ADDR:-127.0.0.1:8888}"
 HOST="${ADDR%:*}"
 PORT="${ADDR##*:}"
-MODELS="${STOA_UNSLOTH_MODELS:-$HOME/Models/llm}"
+MODELS="${STOA_UNSLOTH_MODELS:-$HOME/Models/texto}"
 UNIT=stoa-unsloth
 
 _exe() {

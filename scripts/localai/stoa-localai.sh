@@ -8,18 +8,26 @@
 #   stoa-localai run     em primeiro plano (é o que o serviço executa)
 #
 # Só escuta em 127.0.0.1 (o padrão do local-ai é *:8080, aberto na rede, sem login).
-# Modelos: ~/Models (GGUFs em llm/, checkpoints SDXL na raiz), descritos em
-# ~/.config/localai/models.yaml (config/localai/models.yaml no repositório).
+# Modelos: ~/Models/{texto,imagem,video,audio}/<modelo>/, todos descritos em ~/Models/models.yaml
+# (sem ele, usa ~/.config/localai/models.yaml = config/localai/models.yaml no repositório).
 # Um backend carregado por vez; o ocioso é descarregado depois de 5 min.
 ADDR="${STOA_LOCALAI_ADDR:-127.0.0.1:8080}"
 UNIT=stoa-localai
 
 case "${1:-open}" in
   run)
+    # --models-path passa pelo link ~/.local/share/localai/models -> ~/Models: o LocalAI cria
+    # "cache/" ao lado da pasta de modelos (sem opção para mudar), e assim ela não cai no ~.
+    STATE="$HOME/.local/share/localai"; ln -sfn "$HOME/Models" "$STATE/models"
+    # Todas as configs num arquivo só: ~/Models/models.yaml; sem ele, o padrão do repositório.
+    CONFIGS="$HOME/Models/models.yaml"; [ -f "$CONFIGS" ] || CONFIGS="$HOME/.config/localai/models.yaml"
     exec local-ai run --address "$ADDR" \
-      --models-path "$HOME/Models" \
+      --models-path "$HOME/.local/share/localai/models" \
+      --data-path "$HOME/.local/share/localai/data" \
+      --localai-config-dir "$HOME/.local/share/localai/configuration" \
       --backends-path "$HOME/.local/share/localai/backends" \
-      --models-config-file "$HOME/.config/localai/models.yaml" \
+      --download-staging-path "$HOME/.local/share/localai/downloading" \
+      --models-config-file "$CONFIGS" \
       --max-active-backends 1 --enable-watchdog-idle --watchdog-idle-timeout 5m
     ;;
   start)   systemctl --user start "$UNIT" ;;

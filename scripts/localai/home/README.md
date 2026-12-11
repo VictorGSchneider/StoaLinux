@@ -9,7 +9,7 @@ directory and is never copied into the repository.
 | `data` | `~/data` | chats, add-on state (LocalAI refuses to start if this is a symlink) |
 | `configuration` | `~/configuration` | LocalAI runtime config |
 | `backends` | `~/backends` | downloaded backends (~6 GB: cuda12 llama.cpp + stable-diffusion) |
-| `models` | `~/Models` | the GGUFs (`llm/`) and the SDXL checkpoints |
+| `models` | `~/Models` | models in `texto/`, `imagem/`, `video/`, `audio/` (one folder per model) |
 
 `stoa-localai` runs from `$HOME`, so LocalAI finds `data`, `configuration` and
 `backends` there. `~/.local/share/localai/{data,configuration,backends}` are links back to them.

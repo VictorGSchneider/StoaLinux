@@ -49,7 +49,7 @@ if ensure and uptodate:
 
 srv = subprocess.Popen(
     [llama, "serve", "--host", "127.0.0.1", "--port", str(PORT),
-     "--models-dir", os.path.expanduser("~/Models/llm")],
+     "--models-dir", os.path.expanduser("~/Models/texto")],
     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
 tmp = out + ".tmp"
 try:

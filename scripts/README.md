@@ -13,9 +13,9 @@ into `~/.local/bin` under its short name (`scripts/wallpaper/stoa-walls.sh` →
 | `system/` | System administration: `stoa-maintain`, `stoa-gpu-setup`, `stoa-firewall`, `stoa-locksmith`, `stoa-snapshot`, `stoa-snapshots/` |
 | `files/` | File actions (Thunar "Stoatools") and `stoa-dfm/`, the dotfile manager fork |
 | `input/` | Paste, OCR and text prediction: `stoa-paste`, `stoa-ocr`, `stoa-predict` (+ `.py`, `stoa-predict-protocols/`) |
-| `ai/` | Local LLMs, one entry point: `stoa-models` (chooser: llama.cpp or Ollama, both in the browser as StoaAI), plus `stoa-models-llama` (llama serve with the GGUFs in `~/Models/llm`; presets in `config/llama/`), `stoa-models-ollama` (the llama chat UI talking to Ollama), `stoa-models-watch` (stops everything when the last chat tab closes), `stoa-models-ui.py` (renames the llama chat to StoaAI) and `stoa-mcp-web` (MCP server for web search/fetch) |
+| `ai/` | Local LLMs, one entry point: `stoa-models` (chooser: llama.cpp or Ollama, both in the browser as StoaAI), plus `stoa-models-llama` (llama serve with the GGUFs in `~/Models/texto`; presets in `config/llama/`), `stoa-models-ollama` (the llama chat UI talking to Ollama), `stoa-models-watch` (stops everything when the last chat tab closes), `stoa-models-ui.py` (renames the llama chat to StoaAI) and `stoa-mcp-web` (MCP server for web search/fetch) |
 | `localai/` | LocalAI (text and image models in one server): `stoa-localai` (start/stop/open; models listed in `config/localai/models.yaml`) |
-| `unsloth/` | Unsloth Studio (chat, fine-tuning and export) as a user service like LocalAI: `stoa-unsloth` (start/stop/open/logs; 127.0.0.1:8888, no Cloudflare tunnel, `~/Models/llm` added as a model folder) |
+| `unsloth/` | Unsloth Studio (chat, fine-tuning and export) as a user service like LocalAI: `stoa-unsloth` (start/stop/open/logs; 127.0.0.1:8888, no Cloudflare tunnel, `~/Models/texto` added as a model folder) |
 | `packages/` | Software: `stoa-store` (+ `stoa-store/`), `stoa-bauh.py`, `stoa-pkg-snapshot` |
 | `tools/` | Everything else: `stoa-fetch`, `stoa-history.py`, `stoa-sync` |
 | `lib/` | Shared shell libraries (`stoa-paths.sh`, `stoa-wm.sh`, `stoa-yad.sh`), sourced by the scripts above |

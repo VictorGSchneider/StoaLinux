@@ -1,5 +1,5 @@
 #!/bin/bash
-# stoa-models-llama: llama serve (modo router) com os modelos de ~/Models/llm, mais o
+# stoa-models-llama: llama serve (modo router) com os modelos de ~/Models/texto, mais o
 # stoa-mcp-web (busca/leitura de páginas) como serviços de usuário do systemd.
 #
 #   stoa-models-llama [open]  sobe tudo, espera ficar pronto e abre a UI no navegador
@@ -23,7 +23,7 @@ case "${1:-open}" in
       || echo "stoa-models-llama: usando a interface original do llama" >&2
     UIARG=(); [ -f "$UI/index.html" ] && UIARG=(--path "$UI")
     exec "$LLAMA" serve \
-      --models-dir "$HOME/Models/llm" \
+      --models-dir "$HOME/Models/texto" \
       --models-preset "$HOME/.config/llama/presets.ini" \
       --models-max 1 --host 127.0.0.1 --port "${1:-$PORT}" \
       --ui-mcp-proxy "${UIARG[@]}"

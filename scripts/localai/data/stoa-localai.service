@@ -2,6 +2,7 @@
 Description=Stoa LocalAI (text and image models, local only)
 
 [Service]
+WorkingDirectory=%h/.local/share/localai
 ExecStart=%h/.local/bin/stoa-localai run
 Restart=on-failure
 RestartSec=3
