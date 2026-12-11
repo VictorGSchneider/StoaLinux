@@ -1,0 +1,15 @@
+[Desktop Entry]
+Type=Application
+Name=Unsloth Studio
+GenericName=Local AI (chat and fine-tuning)
+Comment=Chat with, fine-tune and export your local models using Unsloth Studio
+Exec=stoa-unsloth open
+Icon=applications-engineering
+Terminal=false
+Categories=Development;Science;
+Keywords=ai;llm;chat;fine-tuning;training;gguf;unsloth;
+Actions=stop;
+
+[Desktop Action stop]
+Name=Stop Unsloth Studio
+Exec=stoa-unsloth stop

@@ -1,0 +1,8 @@
+[Unit]
+Description=Stoa Unsloth Studio (chat, fine-tuning and export, local only)
+
+[Service]
+ExecStart=%h/.local/bin/stoa-unsloth run
+Restart=on-failure
+RestartSec=3
+TimeoutStopSec=20
