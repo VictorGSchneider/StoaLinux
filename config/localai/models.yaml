@@ -1,3 +1,8 @@
+# Todos os modelos do LocalAI num arquivo só (--models-config-file do stoa-localai).
+# ~/Models/models.yaml é um link para este arquivo (config/localai/models.yaml no StoaLinux).
+# Caminhos relativos a ~/Models. Cada modelo tem sua pasta em ~/Models/<tipo>/<modelo>/.
+
+# ===== Modelos do StoaLinux =====
 # Modelos do LocalAI (--models-config-file). Caminhos relativos a --models-path (~/Models).
 # Contexto 32768 nos modelos de chat: o chat do LocalAI anexa ~14 ferramentas (~13k tokens).
 # KV em q8_0 para caber nos 6 GB. Texto: GGUFs de ~/Models/texto (llama.cpp). Imagem: checkpoints SDXL de ~/Models/imagem (stable-diffusion.cpp).
@@ -142,3 +147,910 @@
   cfg_scale: 1.0
   options:
     - "sampler:euler_a"
+
+# ===== texto =====
+- backend: llama-cpp
+  context_size: 32768
+  known_usecases:
+      - chat
+      - vision
+  mmproj: texto/adavar-3b-q4/AdaVaR-3B.mmproj-f16.gguf
+  name: adavar-3b-q4
+  options:
+      - use_jinja:true
+  parameters:
+      model: texto/adavar-3b-q4/AdaVaR-3B.Q8_0.gguf
+  template:
+      use_tokenizer_template: true
+
+- backend: llama-cpp
+  context_size: 32768
+  f16: true
+  function:
+      grammar:
+          disable: true
+  known_usecases:
+      - chat
+  mmap: true
+  mmproj: texto/aescode-8b/AesCode-8B.mmproj-bf16.gguf
+  name: aescode-8b
+  options:
+      - use_jinja:true
+  parameters:
+      model: texto/aescode-8b/AesCode-8B.Q8_0.gguf
+      temperature: 0.7
+      top_k: 20
+      top_p: 0.8
+  stopwords:
+      - <|im_end|>
+      - <dummy32000>
+      - </s>
+      - <|endoftext|>
+  template:
+      use_tokenizer_template: true
+
+- backend: llama-cpp
+  context_size: 8192
+  f16: true
+  function:
+      grammar:
+          disable: true
+  known_usecases:
+      - chat
+  mmap: true
+  name: aevum-0.6b-finetuned
+  options:
+      - use_jinja:true
+  parameters:
+      model: texto/aevum-0.6b-finetuned/Aevum-0.6B-Finetuned.Q4_K_M.gguf
+  stopwords:
+      - <|im_end|>
+      - <dummy32000>
+      - </s>
+      - <|endoftext|>
+  template:
+      use_tokenizer_template: true
+
+- backend: llama-cpp
+  context_size: 131072
+  f16: true
+  known_usecases:
+      - chat
+  mmap: true
+  name: agentica-org_deepcoder-1.5b-preview
+  parameters:
+      model: texto/agentica-org_deepcoder-1.5b-preview/agentica-org_DeepCoder-1.5B-Preview-Q4_K_M.gguf
+  stopwords:
+      - <｜begin▁of▁sentence｜>
+      - <｜end▁of▁sentence｜>
+      - <｜User｜>
+      - <｜Assistant｜>
+  template:
+      chat: |
+          {{.Input -}}<｜Assistant｜>
+      chat_message: |
+          {{if eq .RoleName "system" -}}{{.Content }}
+          {{ end -}}
+          {{if eq .RoleName "user" -}}<｜User｜>{{.Content}}
+          {{end -}}
+          {{if eq .RoleName "assistant" -}}<｜Assistant｜>{{.Content}}<｜end▁of▁sentence｜>{{end}}
+      completion: |
+          {{.Input}}
+
+- backend: llama-cpp
+  context_size: 131072
+  f16: true
+  known_usecases:
+      - chat
+  mmap: true
+  name: agentica-org_deepscaler-1.5b-preview
+  parameters:
+      model: texto/agentica-org_deepscaler-1.5b-preview/agentica-org_DeepScaleR-1.5B-Preview-Q4_K_M.gguf
+  stopwords:
+      - <｜begin▁of▁sentence｜>
+      - <｜end▁of▁sentence｜>
+      - <｜User｜>
+      - <｜Assistant｜>
+  template:
+      chat: |
+          {{.Input -}}<｜Assistant｜>
+      chat_message: |
+          {{if eq .RoleName "system" -}}{{.Content }}
+          {{ end -}}
+          {{if eq .RoleName "user" -}}<｜User｜>{{.Content}}
+          {{end -}}
+          {{if eq .RoleName "assistant" -}}<｜Assistant｜>{{.Content}}<｜end▁of▁sentence｜>{{end}}
+      completion: |
+          {{.Input}}
+
+- backend: llama-cpp
+  function:
+      automatic_tool_parsing_fallback: true
+      grammar:
+          disable: true
+  known_usecases:
+      - chat
+  mmproj: texto/agents-a1-4b/Agents-A1-4B-mmproj.gguf
+  name: agents-a1-4b
+  options:
+      - use_jinja:true
+  parameters:
+      model: texto/agents-a1-4b/Agents-A1-4B-Q8_0.gguf
+  template:
+      use_tokenizer_template: true
+
+- backend: llama-cpp
+  context_size: 8192
+  f16: true
+  function:
+      argument_regex:
+          - (?P<key>[^ '\(=,]+)[='"]+(?P<value>[^=,"']+)['"]?
+      disable_no_action: true
+      grammar:
+          disable: true
+      response_regex:
+          - \[(?P<name>\w+)\((?P<arguments>.*)\)\]
+  mmap: true
+  name: agi-0_art-skynet-3b
+  parameters:
+      model: texto/agi-0_art-skynet-3b/AGI-0_Art-Skynet-3B-Q4_K_M.gguf
+  stopwords:
+      - <|im_end|>
+      - <dummy32000>
+      - <|eot_id|>
+      - <|end_of_text|>
+  template:
+      chat: |
+          <|begin_of_text|><|start_header_id|>system<|end_header_id|>
+          You are a helpful assistant<|eot_id|><|start_header_id|>user<|end_header_id|>
+          {{.Input }}
+          <|start_header_id|>assistant<|end_header_id|>
+      chat_message: |
+          <|start_header_id|>{{if eq .RoleName "assistant"}}assistant{{else if eq .RoleName "system"}}system{{else if eq .RoleName "tool"}}tool{{else if eq .RoleName "user"}}user{{end}}<|end_header_id|>
+          {{ if .FunctionCall -}}
+          {{ else if eq .RoleName "tool" -}}
+          The Function was executed and the response was:
+          {{ end -}}
+          {{ if .Content -}}
+          {{.Content -}}
+          {{ else if .FunctionCall -}}
+          {{ range .FunctionCall }}
+          [{{.FunctionCall.Name}}({{.FunctionCall.Arguments}})]
+          {{ end }}
+          {{ end -}}
+          <|eot_id|>
+      completion: |
+          {{.Input}}
+      function: |
+          <|start_header_id|>system<|end_header_id|>
+          You are an expert in composing functions. You are given a question and a set of possible functions.
+          Based on the question, you will need to make one or more function/tool calls to achieve the purpose.
+          If none of the functions can be used, point it out. If the given question lacks the parameters required by the function, also point it out. You should only return the function call in tools call sections.
+          If you decide to invoke any of the function(s), you MUST put it in the format as follows:
+          [func_name1(params_name1=params_value1,params_name2=params_value2,...),func_name2(params_name1=params_value1,params_name2=params_value2,...)]
+          You SHOULD NOT include any other text in the response.
+          Here is a list of functions in JSON format that you can invoke.
+          {{toJson .Functions}}
+          <|eot_id|><|start_header_id|>user<|end_header_id|>
+          {{.Input}}
+          <|eot_id|><|start_header_id|>assistant<|end_header_id|>
+
+- backend: llama-cpp
+  context_size: 8192
+  f16: true
+  function:
+      grammar:
+          triggers:
+              - word: <tool_call>
+  mmap: true
+  name: ai21labs_ai21-jamba-reasoning-3b
+  parameters:
+      model: texto/ai21labs_ai21-jamba-reasoning-3b/ai21labs_AI21-Jamba-Reasoning-3B-Q4_K_M.gguf
+  stopwords:
+      - <|im_end|>
+      - <dummy32000>
+      - </s>
+      - <|endoftext|>
+  template:
+      chat: |
+          {{.Input -}}
+          <|im_start|>assistant
+          <think>
+      chat_message: |
+          <|im_start|>{{if eq .RoleName "tool" }}user{{else}}{{ .RoleName }}{{end}}
+          {{ if eq .RoleName "tool" -}}
+          <tool_response>
+          {{ end -}}
+          {{ if .Content -}}
+          {{.Content }}
+          {{ end -}}
+          {{ if eq .RoleName "tool" -}}
+          </tool_response>
+          {{ end -}}
+          {{ if .FunctionCall -}}
+          <tool_call>
+          {{toJson .FunctionCall}}
+          </tool_call>
+          {{ end -}}<|im_end|>
+      completion: |
+          {{.Input}}
+      function: |
+          <|im_start|>system
+          # Tools
+          You may call one or more functions to assist with the user query.
+          You are provided with function signatures within <tools></tools> XML tags:
+          <tools>
+          {{range .Functions}}
+          {'type': 'function', 'function': {'name': '{{.Name}}', 'description': '{{.Description}}', 'parameters': {{toJson .Parameters}} }}
+          {{end}}
+          </tools>
+          For each function call, return a json object with function name and arguments within <tool_call></tool_call> XML tags:
+          <tool_call>
+          {\"name\": <function-name>, \"arguments\": <args-json-object>}
+          </tool_call>
+          <|im_end|>
+          {{.Input -}}
+          <|im_start|>assistant
+
+- backend: llama-cpp
+  context_size: 8192
+  f16: true
+  function:
+      grammar:
+          disable: true
+  known_usecases:
+      - chat
+  mmap: true
+  name: akhil-theerthala_kuvera-8b-v0.1.0
+  options:
+      - use_jinja:true
+  parameters:
+      model: texto/akhil-theerthala_kuvera-8b-v0.1.0/Akhil-Theerthala_Kuvera-8B-v0.1.0-Q4_K_M.gguf
+  stopwords:
+      - <|im_end|>
+      - <dummy32000>
+      - </s>
+      - <|endoftext|>
+  template:
+      use_tokenizer_template: true
+
+- backend: llama-cpp
+  context_size: 8192
+  function:
+      disable_no_action: true
+      grammar:
+          disable: true
+          disable_parallel_new_lines: true
+          parallel_calls: true
+      json_regex_match:
+          - (?s)\[TOOL\_CALLS\](.*)
+      replace_function_results:
+          - key: (?s)^[^{\[]*
+            value: ""
+          - key: (?s)[^}\]]*$
+            value: ""
+          - key: (?s)\[TOOL\_CALLS\]
+            value: ""
+          - key: (?s)\[\/TOOL\_CALLS\]
+            value: ""
+      return_name_in_function_response: true
+  mmap: true
+  name: alamios_mistral-small-3.1-draft-0.5b
+  parameters:
+      min_p: 0.01
+      model: texto/alamios_mistral-small-3.1-draft-0.5b/alamios_Mistral-Small-3.1-DRAFT-0.5B-Q4_K_M.gguf
+      repeat_penalty: 1
+      temperature: 0.15
+      top_k: -1
+      top_p: 0.95
+  stopwords:
+      - <|im_end|>
+      - <dummy32000>
+      - </tool_call>
+      - <|eot_id|>
+      - <|end_of_text|>
+      - </s>
+      - '[/TOOL_CALLS]'
+      - '[/ACTIONS]'
+  template:
+      chat: |
+          {{.Input -}}
+      chat_message: |-
+          {{if eq .RoleName "user" -}}
+          [INST] {{.Content }} [/INST]
+          {{- else if .FunctionCall -}}
+          [TOOL_CALLS] {{toJson .FunctionCall}} [/TOOL_CALLS]
+          {{- else if eq .RoleName "tool" -}}
+          [TOOL_RESULTS] {{.Content}} [/TOOL_RESULTS]
+          {{- else -}}
+          {{ .Content -}}
+          {{ end -}}
+      completion: |
+          {{.Input}}
+      function: '[AVAILABLE_TOOLS] [{{range .Functions}}{"type": "function", "function": {"name": "{{.Name}}", "description": "{{.Description}}", "parameters": {{toJson .Parameters}} }}{{end}} ] [/AVAILABLE_TOOLS]{{.Input }}'
+      join_chat_messages_by_character: ""
+
+- backend: llama-cpp
+  context_size: 8192
+  f16: true
+  function:
+      disable_no_action: true
+      grammar:
+          disable: true
+      response_regex:
+          - <function=(?P<name>\w+)>(?P<arguments>.*)</function>
+  mmap: true
+  name: allenai_llama-3.1-tulu-3.1-8b
+  parameters:
+      min_p: 0.1
+      model: texto/allenai_llama-3.1-tulu-3.1-8b/allenai_Llama-3.1-Tulu-3.1-8B-Q4_K_M.gguf
+      repeat_penalty: 1
+      temperature: 1.5
+      top_k: -1
+      top_p: 0.95
+  stopwords:
+      - <|im_end|>
+      - <dummy32000>
+      - <|eot_id|>
+      - <|end_of_text|>
+  template:
+      chat: |
+          {{.Input }}
+          <|start_header_id|>assistant<|end_header_id|>
+      chat_message: |
+          <|start_header_id|>{{if eq .RoleName "assistant"}}assistant{{else if eq .RoleName "system"}}system{{else if eq .RoleName "tool"}}tool{{else if eq .RoleName "user"}}user{{end}}<|end_header_id|>
+
+          {{ if .FunctionCall -}}
+          Function call:
+          {{ else if eq .RoleName "tool" -}}
+          Function response:
+          {{ end -}}
+          {{ if .Content -}}
+          {{.Content -}}
+          {{ else if .FunctionCall -}}
+          {{ toJson .FunctionCall -}}
+          {{ end -}}
+          <|eot_id|>
+      completion: |
+          {{.Input}}
+      function: |
+          <|start_header_id|>system<|end_header_id|>
+
+          You have access to the following functions:
+
+          {{range .Functions}}
+          Use the function '{{.Name}}' to '{{.Description}}'
+          {{toJson .Parameters}}
+          {{end}}
+
+          Think very carefully before calling functions.
+          If a you choose to call a function ONLY reply in the following format with no prefix or suffix:
+
+          <function=example_function_name>{{`{"example_name": "example_value"}`}}</function>
+
+          Reminder:
+          - If looking for real time information use relevant functions before falling back to searching on internet
+          - Function calls MUST follow the specified format, start with <function= and end with </function>
+          - Required parameters MUST be specified
+          - Only call one function at a time
+          - Put the entire function call reply on one line
+          <|eot_id|>
+          {{.Input }}
+          <|start_header_id|>assistant<|end_header_id|>
+
+- backend: llama-cpp
+  context_size: 8192
+  f16: true
+  function:
+      grammar:
+          disable: true
+  known_usecases:
+      - chat
+  mmap: true
+  name: allura-org_q3-8b-kintsugi
+  options:
+      - use_jinja:true
+  parameters:
+      model: texto/allura-org_q3-8b-kintsugi/Q3-8B-Kintsugi-Q4_K_M.gguf
+  stopwords:
+      - <|im_end|>
+      - <dummy32000>
+      - </s>
+      - <|endoftext|>
+  template:
+      use_tokenizer_template: true
+
+- backend: llama-cpp
+  context_size: 8192
+  f16: true
+  function:
+      grammar:
+          disable: true
+  known_usecases:
+      - chat
+  mmap: true
+  name: allura-org_remnant-qwen3-8b
+  options:
+      - use_jinja:true
+  parameters:
+      min_p: 0
+      model: texto/allura-org_remnant-qwen3-8b/allura-org_remnant-qwen3-8b-Q4_K_M.gguf
+      repeat_penalty: 1
+      temperature: 0.6
+      top_k: 20
+      top_p: 0.95
+  stopwords:
+      - <|im_end|>
+      - <dummy32000>
+      - </s>
+      - <|endoftext|>
+  template:
+      use_tokenizer_template: true
+
+- backend: llama-cpp
+  context_size: 8192
+  f16: true
+  function:
+      grammar:
+          disable: true
+  known_usecases:
+      - chat
+  mmap: true
+  name: almost-human-x3-32bit-1839-6b-i1
+  options:
+      - use_jinja:true
+  parameters:
+      model: texto/almost-human-x3-32bit-1839-6b-i1/Almost-Human-X3-32bit-1839-6B.i1-Q4_K_M.gguf
+  stopwords:
+      - <|im_end|>
+      - <dummy32000>
+      - </s>
+      - <|endoftext|>
+  template:
+      use_tokenizer_template: true
+
+- backend: llama-cpp
+  context_size: 8192
+  known_usecases:
+      - chat
+      - completion
+  mmap: true
+  name: amoral-gemma3-1b-v2
+  parameters:
+      model: texto/amoral-gemma3-1b-v2/amoral-gemma3-1B-v2.Q4_K_M.gguf
+  stopwords:
+      - <|im_end|>
+      - <end_of_turn>
+      - <start_of_turn>
+  template:
+      use_tokenizer_template: true
+
+- backend: llama-cpp
+  context_size: 8192
+  f16: true
+  known_usecases:
+      - chat
+      - completion
+  mmap: true
+  name: antares-1b
+  parameters:
+      model: texto/antares-1b/antares-1b-q8_0.gguf
+  stopwords:
+      - <|im_end|>
+      - <dummy32000>
+      - </s>
+      - <|end_of_text|>
+  template:
+      chat: |
+          {{.Input -}}
+          <|start_of_role|>assistant<|end_of_role|>
+      chat_message: |
+          <|start_of_role|>{{ .RoleName }}<|end_of_role|>
+          {{ if .FunctionCall -}}
+          <tool_call>
+          {{ else if eq .RoleName "tool" -}}
+          <tool_response>
+          {{ end -}}
+          {{ if .Content -}}
+          {{.Content }}
+          {{ end -}}
+          {{ if eq .RoleName "tool" -}}
+          </tool_response>
+          {{ end -}}
+          {{ if .FunctionCall -}}
+          {{toJson .FunctionCall}}
+          </tool_call>
+          {{ end -}}
+          <|end_of_text|>
+      completion: |
+          {{.Input}}
+      function: |
+          <|start_of_role|>system<|end_of_role|>
+          You are a helpful AI assistant with access to the following tools. When a tool is required to answer the user's query, respond with <|tool_call|> followed by a JSON list of tools used. If a tool does not exist in the provided list of tools, notify the user that you do not have the ability to fulfill the request.
+
+          Write the response to the user's input by strictly aligning with the facts in the provided documents. If the information needed to answer the question is not available in the documents, inform the user that the question cannot be answered based on the available data.
+          {{range .Functions}}
+          {'type': 'function', 'function': {'name': '{{.Name}}', 'description': '{{.Description}}', 'parameters': {{toJson .Parameters}} }}
+          {{end}}
+          For each function call return a json object with function name and arguments
+          {{.Input -}}
+          <|start_of_role|>assistant<|end_of_role|>
+
+- backend: llama-cpp
+  function:
+      grammar:
+          disable: true
+  known_usecases:
+      - chat
+      - vision
+  mmproj: texto/arex-turbo/mmproj-BAAI_AREX-Turbo-f16.gguf
+  name: arex-turbo
+  options:
+      - use_jinja:true
+  parameters:
+      model: texto/arex-turbo/BAAI_AREX-Turbo-Q8_0.gguf
+  template:
+      use_tokenizer_template: true
+
+- backend: llama-cpp
+  context_size: 32768
+  function:
+      automatic_tool_parsing_fallback: true
+      grammar:
+          disable: true
+  known_usecases:
+      - chat
+  name: cyber-ornith-1.5-9b-obliterated
+  options:
+      - use_jinja:true
+  parameters:
+      model: texto/cyber-ornith-1.5-9b-obliterated/Cyber-Ornith-1.5-9B-OBLITERATED.i1-Q6_K.gguf
+      temperature: 0.6
+      top_p: 0.9
+  template:
+      use_tokenizer_template: true
+
+- backend: llama-cpp
+  function:
+      grammar:
+          disable: true
+  known_usecases:
+      - chat
+      - vision
+  mmproj: texto/fara1.5-4b/mmproj-Fara1.5-4B-f16.gguf
+  name: fara1.5-4b
+  options:
+      - use_jinja:true
+  parameters:
+      model: texto/fara1.5-4b/Fara1.5-4B-Q8_0.gguf
+  template:
+      use_tokenizer_template: true
+
+- backend: llama-cpp
+  context_size: 8192
+  function:
+      automatic_tool_parsing_fallback: true
+      grammar:
+          disable: true
+  known_usecases:
+      - chat
+      - vision
+  mmproj: texto/gemma-4-e2b-it-artemis-q3-k-l/mmproj-F16.gguf
+  name: gemma-4-e2b-it-artemis-q3-k-l
+  options:
+      - use_jinja:true
+  parameters:
+      min_p: 0
+      model: texto/gemma-4-e2b-it-artemis-q3-k-l/gemma-4-E2B-it-Artemis-Q3_K_L.gguf
+      repeat_penalty: 1
+      temperature: 1
+      top_k: 64
+      top_p: 0.95
+  template:
+      use_tokenizer_template: true
+
+- backend: llama-cpp
+  draft_model: texto/gemma-4-e2b-it/mtp-gemma-4-E2B-it.gguf
+  function:
+      automatic_tool_parsing_fallback: true
+      grammar:
+          disable: true
+  known_usecases:
+      - chat
+  mmproj: texto/gemma-4-e2b-it/mmproj-BF16.gguf
+  name: gemma-4-e2b-it
+  options:
+      - use_jinja:true
+      - spec_type:draft-mtp
+      - spec_n_max:6
+      - spec_p_min:0.75
+  parameters:
+      min_p: 0
+      model: texto/gemma-4-e2b-it/gemma-4-E2B-it-qat-UD-Q4_K_XL.gguf
+      repeat_penalty: 1
+      temperature: 1
+      top_k: 64
+      top_p: 0.95
+  template:
+      use_tokenizer_template: true
+
+- backend: llama-cpp
+  context_size: 8192
+  function:
+      automatic_tool_parsing_fallback: true
+      grammar:
+          disable: true
+  known_usecases:
+      - chat
+      - vision
+  mmproj: texto/gemma-4-e4b-hauhaucs-aggressive-q4/mmproj-Gemma-4-E4B-Uncensored-HauhauCS-Aggressive-f16.gguf
+  name: gemma-4-e4b-hauhaucs-aggressive-q4
+  options:
+      - use_jinja:true
+  parameters:
+      min_p: 0
+      model: texto/gemma-4-e4b-hauhaucs-aggressive-q4/Gemma-4-E4B-Uncensored-HauhauCS-Aggressive-Q5_K_M.gguf
+      repeat_penalty: 1
+      temperature: 1
+      top_k: 64
+      top_p: 0.95
+  template:
+      use_tokenizer_template: true
+
+- backend: llama-cpp
+  context_size: 8192
+  function:
+      automatic_tool_parsing_fallback: true
+      grammar:
+          disable: true
+  known_usecases:
+      - chat
+      - vision
+  mmproj: texto/gemma-4-e4b-it-artemis-q4-0/mmproj-F16.gguf
+  name: gemma-4-e4b-it-artemis-q4-0
+  options:
+      - use_jinja:true
+  parameters:
+      min_p: 0
+      model: texto/gemma-4-e4b-it-artemis-q4-0/gemma-4-E4B-it-Artemis-Q4_0.gguf
+      repeat_penalty: 1
+      temperature: 1
+      top_k: 64
+      top_p: 0.95
+  template:
+      use_tokenizer_template: true
+
+- backend: llama-cpp
+  context_size: 131072
+  f16: true
+  known_usecases:
+      - chat
+  mmap: true
+  name: nvidia_nemotron-research-reasoning-qwen-1.5b
+  parameters:
+      min_p: 0.01
+      model: texto/nvidia_nemotron-research-reasoning-qwen-1.5b/nvidia_Nemotron-Research-Reasoning-Qwen-1.5B-Q4_K_M.gguf
+      repeat_penalty: 1
+      temperature: 1
+      top_k: -1
+      top_p: 1
+  stopwords:
+      - <｜begin▁of▁sentence｜>
+      - <｜end▁of▁sentence｜>
+      - <｜User｜>
+      - <｜Assistant｜>
+  template:
+      chat: |
+          {{.Input -}}<｜Assistant｜>
+      chat_message: |
+          {{if eq .RoleName "system" -}}{{.Content }}
+          {{ end -}}
+          {{if eq .RoleName "user" -}}<｜User｜>{{.Content}}
+          {{end -}}
+          {{if eq .RoleName "assistant" -}}<｜Assistant｜>{{.Content}}<｜end▁of▁sentence｜>{{end}}
+      completion: |
+          {{.Input}}
+
+- backend: llama-cpp
+  context_size: 8192
+  function:
+      grammar:
+          disable: true
+  known_usecases:
+      - chat
+      - vision
+  mmproj: texto/qwen3.5-2b-artemis-q5-k-m/mmproj-F16.gguf
+  name: qwen3.5-2b-artemis-q5-k-m
+  options:
+      - use_jinja:true
+  parameters:
+      min_p: 0
+      model: texto/qwen3.5-2b-artemis-q5-k-m/Qwen3.5-2B-Artemis-Q5_K_M.gguf
+      presence_penalty: 1.5
+      repeat_penalty: 1
+      temperature: 0.7
+      top_k: 20
+      top_p: 0.8
+  reasoning_effort: none
+  template:
+      use_tokenizer_template: true
+
+- backend: llama-cpp
+  context_size: 8192
+  function:
+      grammar:
+          disable: true
+  known_usecases:
+      - chat
+      - vision
+  mmproj: texto/qwen3.5-4b-artemis-q4-k-m/mmproj-F16.gguf
+  name: qwen3.5-4b-artemis-q4-k-m
+  options:
+      - use_jinja:true
+  parameters:
+      min_p: 0
+      model: texto/qwen3.5-4b-artemis-q4-k-m/Qwen3.5-4B-Artemis-Q5_K_M.gguf
+      presence_penalty: 1.5
+      repeat_penalty: 1
+      temperature: 0.7
+      top_k: 20
+      top_p: 0.8
+  reasoning_effort: none
+  template:
+      use_tokenizer_template: true
+
+- backend: vllm-cpp
+  context_size: 32768
+  engine_args:
+      block_size: 32
+      max_num_seqs: 8
+      num_blocks: 4096
+      reasoning_parser: think_auto
+      speculative_config:
+          method: dflash
+          # relativo ao diretório do serviço (~/.local/share/localai, onde models -> ~/Models)
+          model: models/texto/qwen3.6-27b-nvfp4-dflash-vllm-cpp/draft-dflash
+          num_speculative_tokens: 16
+      tool_parser: hermes
+  function:
+      grammar:
+          disable: true
+  known_usecases:
+      - chat
+      - completion
+      - vision
+  name: qwen3.6-27b-nvfp4-dflash-vllm-cpp
+  parameters:
+      min_p: 0
+      model: texto/qwen3.6-27b-nvfp4-dflash-vllm-cpp/modelo/snapshot
+      presence_penalty: 1.5
+      repeat_penalty: 1
+      temperature: 0.7
+      top_k: 20
+      top_p: 0.8
+  template:
+      use_tokenizer_template: true
+
+- backend: llama-cpp
+  context_size: 32768
+  function:
+      automatic_tool_parsing_fallback: true
+      grammar:
+          disable: true
+  known_usecases:
+      - chat
+  name: qwen3.8-4b-q4
+  options:
+      - use_jinja:true
+  parameters:
+      min_p: 0
+      model: texto/qwen3.8-4b-q4/Qwen3.8-4B-Q4_K_M.gguf
+      presence_penalty: 1.5
+      repeat_penalty: 1
+      temperature: 0.6
+      top_k: 20
+      top_p: 0.95
+  template:
+      use_tokenizer_template: true
+
+# ===== imagem =====
+- backend: diffusers
+  diffusers:
+      cuda: true
+      enable_parameters: negative_prompt,num_inference_steps
+      pipeline_type: StableDiffusionPipeline
+      scheduler_type: k_dpmpp_2m
+  f16: true
+  name: dreamshaper
+  parameters:
+      model: imagem/dreamshaper/DreamShaper_8_pruned.safetensors
+  step: 25
+
+- backend: stablediffusion-ggml
+  cfg_scale: 1
+  name: flux.2-klein-4b-q8_0-ggml
+  options:
+      - diffusion_model
+      - llm_path:imagem/flux.2-klein-4b-q8_0-ggml/Qwen3-4B-Q4_K_M.gguf
+      - vae_path:imagem/flux.2-klein-4b-q8_0-ggml/flux2-vae.safetensors
+      - diffusion_flash_attn:true
+      - offload_params_to_cpu:true
+  parameters:
+      model: imagem/flux.2-klein-4b-q8_0-ggml/flux-2-klein-4b-Q8_0.gguf
+  step: 4
+
+- backend: stablediffusion-ggml
+  cfg_scale: 1
+  name: flux.2-klein-4b
+  options:
+      - diffusion_model
+      - vae_path:imagem/flux.2-klein-4b/flux2-vae.safetensors
+      - sampler:euler
+      - llm_path:imagem/flux.2-klein-4b/Qwen3-4B-Q4_K_M.gguf
+      - offload_params_to_cpu:true
+      - vae_decode_only:false
+  parameters:
+      model: imagem/flux.2-klein-4b/flux-2-klein-4b-Q4_0.gguf
+  step: 4
+
+- backend: stablediffusion-ggml
+  cfg_scale: 1
+  name: flux.3-image-klein
+  options:
+      - diffusion_model
+      - vae_path:imagem/flux.3-image-klein/flux2-vae.safetensors
+      - sampler:euler
+      - llm_path:imagem/flux.3-image-klein/Qwen3VL-4B-Instruct-Q4_K_M.gguf
+      - offload_params_to_cpu:true
+      - vae_decode_only:false
+  parameters:
+      model: imagem/flux.3-image-klein/flux3_image_klein_sd-Q4_K_M.gguf
+  step: 16
+
+- backend: stablediffusion-ggml
+  cfg_scale: 4.5
+  name: sd-3.5-medium-ggml
+  options:
+      - clip_l_path:imagem/sd-3.5-medium-ggml/clip_l-Q4_0.gguf
+      - clip_g_path:imagem/sd-3.5-medium-ggml/clip_g-Q4_0.gguf
+      - t5xxl_path:imagem/sd-3.5-medium-ggml/t5xxl-Q4_0.gguf
+      - sampler:euler
+  parameters:
+      model: imagem/sd-3.5-medium-ggml/sd3.5_medium-Q4_0.gguf
+  step: 25
+
+- backend: stablediffusion-ggml
+  cfg_scale: 1
+  name: Z-Image-Turbo
+  options:
+      - diffusion_model
+      - llm_path:imagem/Z-Image-Turbo/Qwen3-4B.Q4_K_M.gguf
+      - vae_path:imagem/Z-Image-Turbo/ae.safetensors
+      - offload_params_to_cpu:true
+  parameters:
+      model: imagem/Z-Image-Turbo/z_image_turbo-Q4_0.gguf
+  step: 25
+
+# ===== video =====
+- backend: stablediffusion-ggml
+  cfg_scale: 6
+  known_usecases:
+      - video
+  name: wan-2.1-t2v-1.3b-ggml
+  options:
+      - diffusion_model
+      - vae_decode_only:false
+      - sampler:euler
+      - flow_shift:3.0
+      - t5xxl_path:video/wan-2.1-t2v-1.3b-ggml/umt5-xxl-encoder-Q8_0.gguf
+      - vae_path:video/wan-2.1-t2v-1.3b-ggml/wan_2.1_vae.safetensors
+  parameters:
+      model: video/wan-2.1-t2v-1.3b-ggml/wan2.1_t2v_1.3b-q8_0.gguf
+  step: 20
+
+# ===== audio =====
+- backend: localvqe
+  name: localvqe-v1.1-1.3m
+  parameters:
+      model: audio/localvqe-v1.1-1.3m/localvqe-v1.1-1.3M-f32.gguf
+
