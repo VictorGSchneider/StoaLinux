@@ -146,6 +146,8 @@ A paleta base é traduzida para papéis Material-like, nos modos escuro e claro.
 
 **Regra:** `outline`/`outline_variant` nunca carregam texto. Qualquer novo token precisa entrar nesta tabela com ≥ 4,5:1 antes de ser usado em texto.
 
+**Verificado na CI** (`bash tests/run.sh visual`, job `visual`, a cada push): `tests/check_visual_contrast.py` cobre V1 paleta (ambos os modos), V2 card dos painéis sobre o pior wallpaper (escuro: luma #d4d4d4; claro: #0b0b0b — medido na faixa da barra dos 52 wallpapers), V3 papéis de cor existentes e sem hex nos plugins, V4 presets. Exceções ficam na lista `KNOWN` do script, cada uma com motivo; uma exceção que passa a passar também falha, para a lista não envelhecer.
+
 ### 3.4 Tipografia
 
 | Uso | Fonte | Notas |
@@ -247,6 +249,8 @@ Convenções de plugin: `plugin_api = 9` (closures em `onClick`); settings como 
 | 2026-12-16 | Cards `surface/0.8` em todos os painéis | `surface_container/0.35` (upstream); barra opaca | Barra transparente é parte da identidade; o card garante AA sobre qualquer wallpaper |
 | 2026-12-16 | Cápsulas em `surface_container` | `primary_container` | `primary_container` não existe na paleta Stoa e caía em fallback de baixo contraste |
 | 2026-12-16 | `mError` / `mOnError` recalibrados | manter terracota pura | Par original ficava em 2,62:1; agora ~6:1 nos dois modos |
+| 2026-12-16 | `mHover` claro `#8a6b35` → `#846733` | manter | `on_hover` sobre `hover` estava em 4,37:1; agora 4,66:1 |
+| 2026-12-16 | Checagens visuais só na CI (push em qualquer branch) | git hooks pre-commit/pre-push | Não travar commits locais nem o `stoa-sync`; a CI já é a fonte de verdade de `tests/run.sh` |
 
 ---
 
@@ -257,7 +261,8 @@ Convenções de plugin: `plugin_api = 9` (closures em `onClick`); settings como 
 - [ ] Commit das correções de contraste dos painéis (health/drive/keybinds, paleta) que estão no checkout principal.
 - [ ] Verificar visualmente todas as subpáginas de `stoa-drive` (Folder Sync, Accounts) após os cards.
 - [ ] `outline_variant` — definir papel explícito no `Stoa.json` em vez de depender do fallback do Noctalia.
-- [ ] Teste automatizado de contraste: script em `tests/` que lê `Stoa.json` e falha se algum par de texto < 4,5:1 (a tabela 3.3 vira invariante da CI).
+- [x] Teste automatizado de contraste na CI (`tests/check_visual_contrast.py`).
+- [ ] Modo claro: card `surface/0.8` sobre wallpaper escuro deixa `on_surface_variant` em ~3,8:1. Opções: card claro com alpha ~0,9, ou `mOnSurfaceVariant` claro mais escuro. Hoje é exceção `KNOWN`.
 - [ ] niri em laptop híbrido: `render-drm-device` ainda é manual.
 - [ ] Portar fluxos restantes de yad para painéis Luau.
 
@@ -272,6 +277,6 @@ Convenções de plugin: `plugin_api = 9` (closures em `onClick`); settings como 
 
 ### Próximos passos sugeridos
 
-1. Transformar §3.3 em teste de CI (todos os presets).
+1. Resolver a exceção do modo claro (acima) e removê-la de `KNOWN`.
 2. Extrair `card()` e a tabela de severidade para um módulo Luau compartilhado entre plugins.
 3. Documentar o contrato JSON de `stoa-vitals-status` e `stoa-drive-status` em `docs/`.

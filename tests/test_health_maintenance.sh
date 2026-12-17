@@ -70,7 +70,7 @@ _health() { # <args...>; waits for the backgrounded terminal to finish
     : > "$LOG"; : > "$TMP/titles"
     env -i PATH="$STUBS:$SYS" HOME="$H" XDG_CONFIG_HOME="$H/.config" TERMINAL="$TMP/term" \
         STUB_LOG="$LOG" STUB_TITLES="$TMP/titles" STUB_STATE="$TMP/state" STUBS_DIR="$STUBS" \
-        PACMAN_RC="${PACMAN_RC:-0}" \
+        PACMAN_RC="${PACMAN_RC:-0}" STOA_SYSTEM_UNIT_DIR="$TMP/etc-systemd" \
         bash scripts/health/stoa-health.sh "$@" < /dev/null > "$TMP/out" 2>&1
     local i
     for i in $(seq 1 40); do
@@ -118,7 +118,7 @@ _check "U1 asked for no sudo"       "" "$(grep -c '^sudo' "$LOG" | grep -v '^0$'
 touch "$TMP/state/root_timer"
 _health unschedule-run
 _check "U2 root timer disabled"     "1" "$(grep -c '^sudo systemctl disable --now stoa-maintain-cleanup.timer' "$LOG")"
-_check "U2 root units removed"      "1" "$(grep -c '^sudo rm -f /etc/systemd/system/stoa-maintain-cleanup.service' "$LOG")"
+_check "U2 root units removed"      "1" "$(grep -c "^sudo rm -f $TMP/etc-systemd/stoa-maintain-cleanup.service" "$LOG")"
 rm -f "$TMP/state/root_timer"
 
 mkdir -p "$H/.config/systemd/user"
