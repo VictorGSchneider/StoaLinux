@@ -80,7 +80,7 @@ end
 -- ── State ──
 
 local state = {
-    view = "sync", -- "main" | "sync" | "accounts"
+    view = "main", -- "main" | "sync" | "accounts"
 
     loaded = false,
     available = true,
@@ -380,7 +380,7 @@ end
 
 local function emptyState(text)
     return col({ flexGrow = 1, align = "center", justify = "center" }, {
-        lbl({ text = text, color = "on_surface_variant" }),
+        card({}, { lbl({ text = text, color = "on_surface_variant" }) }),
     })
 end
 
@@ -568,7 +568,7 @@ end
 -- ── Lifecycle ──
 
 function onOpen(context)
-    state.view = "sync"
+    state.view = "main"
     state.pendingRemoveAccount = nil
     panel.setWantsSecondTicks(true)
     refreshStatus()

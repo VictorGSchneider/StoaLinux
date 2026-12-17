@@ -469,7 +469,7 @@ local function renderMain()
     local body
     if not state.loaded then
         body = col({ flexGrow = 1, align = "center", justify = "center" }, {
-            lbl({ text = "…", color = "on_surface_variant" }),
+            card({}, { lbl({ text = "…", color = "on_surface_variant" }) }),
         })
     else
         local doctorText = "not run"

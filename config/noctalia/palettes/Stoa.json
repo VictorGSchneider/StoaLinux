@@ -2,11 +2,11 @@
   "dark": {
     "mPrimary": "#c49a5c",
     "mOnPrimary": "#211e19",
-    "mSecondary": "#8a9a6c",
+    "mSecondary": "#93a177",
     "mOnSecondary": "#211e19",
     "mTertiary": "#d4a84b",
     "mOnTertiary": "#211e19",
-    "mError": "#be8172",
+    "mError": "#c58f81",
     "mOnError": "#211e19",
     "mSurface": "#211e19",
     "mOnSurface": "#d4cfc4",

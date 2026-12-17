@@ -112,13 +112,15 @@ end
 local function body()
     if not state.loaded then
         return col({ flexGrow = 1, align = "center", justify = "center" }, {
-            lbl({ text = "…", color = "on_surface_variant" }),
+            card({}, { lbl({ text = "…", color = "on_surface_variant" }) }),
         })
     end
     if state.failed or #state.sections == 0 then
-        return col({ flexGrow = 1, align = "center", justify = "center", gap = 6 }, {
-            lbl({ text = "Could not read the cheatsheet", color = "error" }),
-            lbl({ text = "stoa-keybinds-bar text failed", color = "on_surface_variant", fontSize = 12 }),
+        return col({ flexGrow = 1, align = "center", justify = "center" }, {
+            card({ gap = 6 }, {
+                lbl({ text = "Could not read the cheatsheet", color = "error" }),
+                lbl({ text = "stoa-keybinds-bar text failed", color = "on_surface_variant", fontSize = 12 }),
+            }),
         })
     end
 

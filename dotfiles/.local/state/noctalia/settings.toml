@@ -8,13 +8,13 @@ enabled = true
 
 [bar.default]
 auto_hide = true
-background_opacity = 0.0
+auto_hide_reserve_space = true
 capsule = true
 capsule_border = "outline_variant"
 capsule_border_width = 0.0
 capsule_fill = "surface_container"
 capsule_foreground = "on_surface"
-capsule_opacity = 0.85
+capsule_opacity = 0.6899999845772982
 capsule_padding = 7.0
 capsule_thickness = 0.749999986961484
 center = [ "clock", "taskbar", "launcher", "workspaces", "widget" ]
@@ -26,8 +26,8 @@ font_weight = 600
 margin_ends = 15
 padding = 15
 radius = 30
-reserve_space = false
 scale = 1.2000000104308128
+smart_auto_hide = true
 start = [ "sysmon", "weather", "stoa/health:pill", "media" ]
 
     [bar.default.dead_zone.actions]
@@ -46,7 +46,7 @@ start = [ "sysmon", "weather", "stoa/health:pill", "media" ]
     foreground = "on_surface"
     id = "g1"
     members = [ "battery", "volume", "network", "bluetooth", "brightness" ]
-    opacity = 0.8500000238418579
+    opacity = 0.699999988079071
     padding = 6.0
 
 [brightness]
