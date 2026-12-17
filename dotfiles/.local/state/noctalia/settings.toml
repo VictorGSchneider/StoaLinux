@@ -185,7 +185,15 @@ icon = "keyboard-hide"
 popup_placement = "attached"
 
 [plugins]
-enabled = [ "stoa/drive", "stoa/health", "alexander/screen-toolkit", "stoa/memento", "stoa/predict", "stoa/keybinds" ]
+enabled = [
+    "stoa/drive",
+    "stoa/health",
+    "alexander/screen-toolkit",
+    "stoa/memento",
+    "stoa/predict",
+    "stoa/keybinds",
+    "stoa/probe"
+]
 
 [shell]
 external_ip_enabled = true
