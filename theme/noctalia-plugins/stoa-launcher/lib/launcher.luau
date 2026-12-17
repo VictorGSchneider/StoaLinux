@@ -32,7 +32,7 @@
 --
 --  Sizes: Noctalia fixes a panel's size in the manifest (no runtime
 --  resize), so each size is its own [[panel]] entry (panel-compact.luau,
---  panel.luau, panel-large.luau). Those are tiny shims that call
+--  panel.luau, panel-wide.luau). Those are tiny shims that call
 --  M.setup{ width = … } and re-export the callbacks below as their own
 --  globals: the host calls an entry's globals, and named callbacks
 --  ("onDrop", "onAppMenu", …) resolve in the entry, not in this module.
@@ -77,11 +77,40 @@ local function iconSize()
 end
 
 local function barAtBottom() return cfg("folder_bar", "side") == "bottom" end
+local function barHidden() return cfg("folder_bar", "side") == "hidden" end
 
--- Text sits on these, not straight on the panel: with Noctalia's "soft"
--- transparency a bright wallpaper shows through the panel and washes the
--- labels out (same fix and value as the other Stoa plugins' cards).
-local CARD = "surface/0.8"
+local function panelHeight()
+    local v = math.floor(tonumber(cfg("height", 720)) or 720)
+    if v < 480 then v = 480 end
+    if v > 1400 then v = 1400 end
+    return v
+end
+
+-- Accent: a palette role (tracks the theme) or a custom #rrggbb.
+-- accent() is the plain colour, accent(0.2) the same at 20% alpha.
+local ROLES = { primary = true, secondary = true, tertiary = true }
+local function accent(alpha)
+    local a = cfg("accent", "primary")
+    if ROLES[a] then
+        if alpha then return a .. "/" .. alpha end
+        return a
+    end
+    local hex = cfg("accent_color", "#c49a5c")
+    if type(hex) ~= "string" or not string.match(hex, "^#%x%x%x%x%x%x") then hex = "#c49a5c" end
+    hex = string.sub(hex, 1, 7)
+    if alpha then return hex .. string.format("%02x", math.floor(alpha * 255 + 0.5)) end
+    return hex
+end
+
+-- Text sits on these cards, not straight on the panel: with Noctalia's
+-- "soft" transparency a bright wallpaper shows through the panel and
+-- washes the labels out. Opacity is a setting (0.8 by default).
+local function card()
+    local o = tonumber(cfg("card_opacity", 0.8)) or 0.8
+    if o < 0 then o = 0 end
+    if o > 1 then o = 1 end
+    return "surface/" .. (math.floor(o * 100 + 0.5) / 100)
+end
 
 -- ── State ──
 
@@ -115,7 +144,7 @@ local function tileH() return iconSize() + 58 end
 
 local function gridWidth()
     local w = PANEL_W - 2 * PAD - 2 * 10 - SCROLLBAR
-    if not barAtBottom() then w = w - SIDEBAR_W - 10 end
+    if not barAtBottom() and not barHidden() then w = w - SIDEBAR_W - 10 end
     return w
 end
 
@@ -304,6 +333,22 @@ local function runAsAdmin(app)
     noctalia.runAsync(argv)
 end
 
+-- "Add to folder ›": the plugin menu has no submenus (only items, headers
+-- and separators), so this is a second menu opened where the first one
+-- closed, listing just the folders.
+local function addToMenu(app)
+    local items = { { kind = "header", label = tr("menu.add_to") } }
+    for _, f in ipairs(store.orderedFolders()) do
+        if #items < 64 and not store.folderHas(f, app.id) then
+            items[#items + 1] = { id = "add:" .. f.id, label = store.folderName(f) }
+        end
+    end
+    if #items == 1 then
+        items[#items + 1] = { id = "newf", label = tr("menu.new_folder_with") }
+    end
+    return panel.openContextMenu({ items = items, onActivate = "onAppMenu", maxVisible = 22 })
+end
+
 function onAppMenu(actionId)
     local id = S.menuApp
     local app = id and apps.get(id)
@@ -313,6 +358,10 @@ function onAppMenu(actionId)
         return
     elseif actionId == "fav" then
         store.toggleFavorite(id)
+    elseif actionId == "addto" then
+        local ok = addToMenu(app)
+        noctalia.log("addto submenu opened: " .. tostring(ok))
+        return
     elseif actionId == "newf" then
         S.form = { mode = "new", name = "", glyph = "folder", typeIndex = 0, withApp = id }
         S.page = "form"
@@ -392,16 +441,12 @@ local function appMenu(app)
                 items[#items + 1] = { id = "rm", label = tr("menu.remove_from", { folder = store.folderName(f) }) }
             end
         end
+        items[#items + 1] = { id = "addto", label = tr("menu.add_to") .. "  ›" }
         items[#items + 1] = { id = "newf", label = tr("menu.new_folder_with") }
-        items[#items + 1] = { kind = "header", label = tr("menu.add_to") }
-        for _, f in ipairs(store.data().folders) do
-            if #items < 64 and not store.folderHas(f, app.id) then
-                items[#items + 1] = { id = "add:" .. f.id, label = store.folderName(f) }
-            end
-        end
     end
     panel.openContextMenu({ items = items, onActivate = "onAppMenu", maxVisible = 22 })
 end
+
 
 function onFolderMenu(actionId)
     local fid = S.menuFolder
@@ -433,8 +478,11 @@ end
 
 local function folderMenu(f)
     S.menuFolder = f.id
-    local _, index = store.folder(f.id)
-    local count = #store.data().folders
+    local order = store.orderedFolders()
+    local index, count = nil, #order
+    for i, g in ipairs(order) do
+        if g.id == f.id then index = i end
+    end
     panel.openContextMenu({
         items = {
             { kind = "header", label = store.folderName(f) },
@@ -452,10 +500,12 @@ local function folderMenu(f)
 end
 
 -- ── Drag and drop ──
--- An app tile is a drag source ("app" + its id). Drop targets: a folder in
--- the folder bar (add to it), Favourites in the folder bar (pin), and —
--- in the favourites grid or an open folder — another tile (move before it)
--- or the grid's trailing slot (move to the end).
+-- An app tile is a drag source ("app" + its id); on the home grid a folder
+-- tile is one too ("folder" + "folder:<id>"). Drop targets: a folder in
+-- the folder bar (add the app to it), Favourites in the folder bar (pin
+-- it), and — on the home grid or in an open folder — another tile (move
+-- before it) or the grid's trailing slot (move to the end). Home mixes
+-- apps and folders, so its zones take both types.
 
 function onDrop(appId, target)
     local fid = string.match(target, "^folder:(.+)$")
@@ -466,8 +516,11 @@ function onDrop(appId, target)
     else
         local scope, anchor = string.match(target, "^(%w+)|(.*)$")
         if anchor == "" then anchor = nil end
-        if scope == "favs" then
-            store.moveFavorite(appId, anchor)
+        if scope == "home" then
+            -- payload is an app id or "folder:<id>"; anchor is a home key
+            local key = appId
+            if string.sub(key, 1, 7) ~= "folder:" then key = "app:" .. key end
+            store.moveHome(key, anchor)
         elseif scope == "folder" and S.folderId then
             store.moveInFolder(S.folderId, appId, anchor)
         end
@@ -491,7 +544,7 @@ local function tile(key, index, tooltip, body, onClick, onRightClick, drag)
     local selected = (S.sel == index)
     local fill = "#00000000"
     if selected then
-        fill = "primary/0.20"
+        fill = accent(0.2)
     elseif S.hover == key then
         fill = "on_surface/0.08"
     end
@@ -500,7 +553,7 @@ local function tile(key, index, tooltip, body, onClick, onRightClick, drag)
     local layers = {
         ui.column({
             width = w, height = h, radius = 14, fill = fill,
-            border = selected and "primary/0.7" or "#00000000", borderWidth = selected and 1.5 or 0,
+            border = selected and accent(0.7) or "#00000000", borderWidth = selected and 1.5 or 0,
             align = "center", justify = "center", gap = 6, padding = 4,
         }, body),
         ui.button({
@@ -516,7 +569,7 @@ local function tile(key, index, tooltip, body, onClick, onRightClick, drag)
     }
     if drag then
         layers[#layers + 1] = ui.dragSource({
-            key = key .. "-drag", dragType = "app", payload = drag.payload, grabCursor = false,
+            key = key .. "-drag", dragType = drag.type or "app", payload = drag.payload, grabCursor = false,
             previewAncestor = 1, width = w, height = LABEL_H, translateY = -h,
             onClick = onClick,
         }, {})
@@ -550,8 +603,12 @@ local function appTile(app, scope, index, dim)
     }, function() launch(app) end, function() appMenu(app) end, { payload = app.id })
     if dim then t = ui.column({ key = key .. "-dim", opacity = 0.45 }, { t }) end
     if scope then
+        local anchor, accepts = app.id, { "app" }
+        if scope == "home" then
+            anchor, accepts = "app:" .. app.id, { "app", "folder" }
+        end
         return ui.dropZone({
-            key = "drop-" .. index, accepts = { "app" }, value = scope .. "|" .. app.id,
+            key = "drop-" .. index, accepts = accepts, value = scope .. "|" .. anchor,
             onDrop = "onDrop", width = tileW(), height = tileH(),
         }, { t })
     end
@@ -594,10 +651,15 @@ end
 local function folderTile(f, index)
     local key = "tile-" .. index
     S.nav[index] = { run = function() openFolder(f.id) end }
-    return tile(key, index, nil, {
+    local t = tile(key, index, nil, {
         folderPreview(f),
         nameLabel(store.folderName(f)),
-    }, function() openFolder(f.id) end, function() folderMenu(f) end)
+    }, function() openFolder(f.id) end, function() folderMenu(f) end,
+    { payload = "folder:" .. f.id, type = "folder" })
+    return ui.dropZone({
+        key = "drop-" .. index, accepts = { "app", "folder" }, value = "home|folder:" .. f.id,
+        onDrop = "onDrop", width = tileW(), height = tileH(),
+    }, { t })
 end
 
 -- Lay tiles out in rows of `columns()`.
@@ -619,15 +681,17 @@ end
 
 -- The empty slot at the end of a sortable grid: drop here = move to end.
 local function endSlot(scope)
+    local accepts = { "app" }
+    if scope == "home" then accepts = { "app", "folder" } end
     return ui.dropZone({
-        key = "drop-end-" .. scope, accepts = { "app" }, value = scope .. "|",
+        key = "drop-end-" .. scope, accepts = accepts, value = scope .. "|",
         onDrop = "onDrop", width = tileW(), height = tileH(),
     }, {})
 end
 
 local function sectionTitle(text, right)
     local children = {
-        ui.label({ text = text, fontSize = 15, fontWeight = "bold", color = "primary", flexGrow = 1 }),
+        ui.label({ text = text, fontSize = 15, fontWeight = "bold", color = accent(), flexGrow = 1 }),
     }
     if right then children[#children + 1] = right end
     return ui.row({ align = "center", paddingH = 4 }, children)
@@ -651,48 +715,41 @@ local function appsGrid(list, scope, start, dim)
     return grid(tiles, trailing), index
 end
 
+-- One grid, Windows 11 "Pinned" style: pinned apps and folders mixed in
+-- whatever order the user dragged them into.
 local function homePage()
-    local d = store.data()
-    local favs = {}
-    for _, id in ipairs(d.favorites) do
-        local app = apps.get(id)
-        if app and not store.isHidden(id) then favs[#favs + 1] = app end
-    end
+    local items = store.homeItems()
     local children = {
-        sectionTitle(tr("home.favorites"), ui.button({
-            text = tr("nav.all_apps"), glyph = "chevron-right", variant = "ghost", controlSize = "sm",
-            onClick = function() go("all") end,
+        sectionTitle(tr("home.favorites"), ui.row({ gap = 4, align = "center" }, {
+            ui.button({
+                text = tr("nav.new_folder"), glyph = "folder-plus", variant = "ghost", controlSize = "sm",
+                onClick = function()
+                    S.form = { mode = "new", name = "", glyph = "folder", typeIndex = 0 }
+                    go("form")
+                end,
+            }),
+            ui.button({
+                text = tr("nav.all_apps"), glyph = "chevron-right", variant = "ghost", controlSize = "sm",
+                onClick = function() go("all") end,
+            }),
         })),
     }
-    local nextIndex = 1
-    if #favs == 0 then
+    if #items == 0 then
         children[#children + 1] = ui.dropZone({
-            key = "drop-fav-empty", accepts = { "app" }, value = "fav", onDrop = "onDrop",
+            key = "drop-home-empty", accepts = { "app" }, value = "fav", onDrop = "onDrop",
             radius = 12, padding = 14, fill = "on_surface/0.04",
         }, { hint(tr("home.no_favorites")) })
-    else
-        local g
-        g, nextIndex = appsGrid(favs, "favs", 1)
-        children[#children + 1] = g
+        return children
     end
-    children[#children + 1] = ui.spacer({ height = 8 })
-    children[#children + 1] = sectionTitle(tr("home.folders"), ui.button({
-        text = tr("nav.new_folder"), glyph = "folder-plus", variant = "ghost", controlSize = "sm",
-        onClick = function()
-            S.form = { mode = "new", name = "", glyph = "folder", typeIndex = 0 }
-            go("form")
-        end,
-    }))
-    if #d.folders == 0 then
-        children[#children + 1] = hint(tr("home.no_folders"))
-    else
-        local tiles = {}
-        for _, f in ipairs(d.folders) do
-            tiles[#tiles + 1] = folderTile(f, nextIndex)
-            nextIndex = nextIndex + 1
+    local tiles = {}
+    for i, item in ipairs(items) do
+        if item.kind == "app" then
+            tiles[#tiles + 1] = appTile(item.app, "home", i)
+        else
+            tiles[#tiles + 1] = folderTile(item.folder, i)
         end
-        children[#children + 1] = grid(tiles)
     end
+    children[#children + 1] = grid(tiles, endSlot("home"))
     return children
 end
 
@@ -752,8 +809,8 @@ local function folderPage()
         return homePage()
     end
     local header = ui.row({ align = "center", gap = 8, paddingH = 4 }, {
-        ui.glyph({ name = f.glyph, size = 20, color = "primary" }),
-        ui.label({ text = store.folderName(f), fontSize = 15, fontWeight = "bold", color = "primary", flexGrow = 1 }),
+        ui.glyph({ name = f.glyph, size = 20, color = accent() }),
+        ui.label({ text = store.folderName(f), fontSize = 15, fontWeight = "bold", color = accent(), flexGrow = 1 }),
         ui.button({ glyph = "pencil", variant = "ghost", controlSize = "sm", tooltip = tr("menu.edit_folder"),
             onClick = function()
                 S.form = { mode = "rename", fid = f.id, name = store.folderName(f), glyph = f.glyph }
@@ -902,7 +959,7 @@ local function avatarNode(size)
         return ui.image({ path = S.avatar, width = size, height = size, radius = size / 2, fit = "cover" })
     end
     return ui.column({
-        width = size, height = size, radius = size / 2, fill = "primary",
+        width = size, height = size, radius = size / 2, fill = accent(),
         align = "center", justify = "center",
     }, {
         ui.label({ text = S.user.initials, fontSize = math.floor(size * 0.38), fontWeight = "bold", color = "on_primary" }),
@@ -964,12 +1021,11 @@ local function barEntry(key, glyph, label, selected, onClick, onRightClick, drop
 end
 
 local function folderBarEntries(compact)
-    local d = store.data()
     local entries = {
         barEntry("bar-home", "star", tr("home.favorites"), S.page == "home" and S.query == "",
             function() go("home") end, nil, "fav", compact),
     }
-    for _, f in ipairs(d.folders) do
+    for _, f in ipairs(store.orderedFolders()) do
         local fid = f.id
         entries[#entries + 1] = barEntry("bar-" .. fid, f.glyph, store.folderName(f),
             S.page == "folder" and S.folderId == fid and S.query == "",
@@ -980,7 +1036,7 @@ end
 
 local function sidebar()
     local list = folderBarEntries(false)
-    return ui.column({ width = SIDEBAR_W, gap = 4, radius = 14, fill = CARD, padding = 6 }, {
+    return ui.column({ width = SIDEBAR_W, gap = 4, radius = 14, fill = card(), padding = 6 }, {
         ui.scroll({ flexGrow = 1, gap = 0 }, list),
         ui.separator({ spacing = 4 }),
         barEntry("bar-new", "folder-plus", tr("nav.new_folder"), S.page == "form" and S.form and S.form.mode == "new",
@@ -999,7 +1055,7 @@ end
 -- ≈ 7.5 px per character at the bar's font size.
 local function bottomBar()
     local need = 44 + #tr("home.favorites") * 7.5
-    for _, f in ipairs(store.data().folders) do
+    for _, f in ipairs(store.orderedFolders()) do
         need = need + 44 + #store.folderName(f) * 7.5
     end
     local room = PANEL_W - 2 * PAD - 8 - (44 + 44 + #tr("nav.all_apps") * 7.5)
@@ -1013,15 +1069,19 @@ local function bottomBar()
         end, nil, nil, true)
     entries[#entries + 1] = barEntry("bar-all", "layout-grid", tr("nav.all_apps"), S.page == "all" and S.query == "",
         function() go("all") end, nil, nil, false)
-    return ui.row({ gap = 4, align = "center", padding = 4, radius = 14, fill = CARD }, entries)
+    return ui.row({ gap = 4, align = "center", padding = 4, radius = 14, fill = card() }, entries)
 end
 
 -- ── Footer: profile + session ──
 
+-- nil when both halves are switched off in the settings.
 local function footer()
     local u = S.user
-    local children = {
-        ui.row({
+    local showProfile = cfg("show_profile", true) ~= false
+    local showSession = cfg("show_session", true) ~= false
+    if not showProfile and not showSession then return nil end
+    local children = {}
+    if showProfile then children[#children + 1] = ui.row({
             key = "profile-chip", gap = 10, align = "center", paddingH = 8, paddingV = 4, radius = 12,
             fill = S.hover == "profile" and "on_surface/0.08" or "#00000000",
             tooltip = tr("profile.open"),
@@ -1034,9 +1094,10 @@ local function footer()
         }, {
             avatarNode(40),
             ui.label({ text = u.name, fontSize = 15, fontWeight = "semibold" }),
-        }),
-        ui.spacer({ flexGrow = 1 }),
-    }
+        })
+    end
+    children[#children + 1] = ui.spacer({ flexGrow = 1 })
+    if not showSession then return ui.row({ align = "center", gap = 4, radius = 14, fill = card(), paddingH = 8, paddingV = 6 }, children) end
     for _, action in ipairs(SESSION) do
         local pending = (S.confirm == action.id)
         children[#children + 1] = ui.button({
@@ -1049,13 +1110,13 @@ local function footer()
             onClick = function() sessionClick(action) end,
         })
     end
-    return ui.row({ align = "center", gap = 4, radius = 14, fill = CARD, paddingH = 8, paddingV = 6 }, children)
+    return ui.row({ align = "center", gap = 4, radius = 14, fill = card(), paddingH = 8, paddingV = 6 }, children)
 end
 
 -- ── Search field ──
 
 local function searchField()
-    return ui.row({ align = "center", gap = 10, paddingH = 14, radius = 14, fill = CARD, height = 48 }, {
+    return ui.row({ align = "center", gap = 10, paddingH = 14, radius = 14, fill = card(), height = 48 }, {
         ui.glyph({ name = "search", size = 20, color = "on_surface_variant" }),
         ui.input({
             key = "search-" .. S.inputKey, value = S.query, placeholder = tr("search.placeholder"),
@@ -1101,7 +1162,7 @@ function render()
     if S.sel and S.sel > #S.nav then S.sel = #S.nav end
     if S.sel and S.sel < 1 then S.sel = nil end
 
-    local content = ui.column({ flexGrow = 1, radius = 14, fill = CARD, padding = 10 }, {
+    local content = ui.column({ flexGrow = 1, radius = 14, fill = card(), padding = 10 }, {
         ui.scroll({
             key = "content-" .. S.page .. (S.query ~= "" and "-q" or ""),
             flexGrow = 1, gap = 10, revealKey = S.sel and ("tile-" .. S.sel) or nil,
@@ -1109,17 +1170,19 @@ function render()
     })
 
     local middle
-    if barAtBottom() then
+    if barHidden() then
+        middle = content
+    elseif barAtBottom() then
         middle = ui.column({ flexGrow = 1, gap = 10 }, { content, bottomBar() })
     else
         middle = ui.row({ flexGrow = 1, gap = 10 }, { sidebar(), content })
     end
 
-    panel.render(ui.column({ flexGrow = 1, gap = 10, padding = PAD }, {
-        searchField(),
-        middle,
-        footer(),
-    }))
+    local rows = { searchField(), middle }
+    local foot = footer()
+    if foot then rows[#rows + 1] = foot end
+    -- height = "content" panel: this column's height is the panel's.
+    panel.render(ui.column({ height = panelHeight(), gap = 10, padding = PAD }, rows))
 end
 
 -- ── Keyboard ──
@@ -1180,7 +1243,7 @@ function onOpen(context)
     S.hover = nil
     S.confirm = nil
     S.form = nil
-    -- `noctalia msg panel-open stoa/launcher:launcher all` opens on the A–Z page
+    -- `noctalia msg panel-open stoa/launcher:normal all` opens on the A–Z page
     if context == "all" then S.page = "all" end
     refocusSearch()
     render()

@@ -17,8 +17,23 @@ local function glyph()
     return g
 end
 
+-- A custom image (file setting) wins over the glyph, like the built-in
+-- launcher's launcher_custom_image.
+local function image()
+    local p = noctalia.getConfig("custom_image")
+    if type(p) ~= "string" or p == "" then return nil end
+    p = noctalia.expandPath(p)
+    if noctalia.fileInfo(p) == nil then return nil end
+    return p
+end
+
 function update()
-    barWidget.setGlyph(glyph())
+    local img = image()
+    if img then
+        barWidget.setImage(img, true)
+    else
+        barWidget.setGlyph(glyph())
+    end
     barWidget.setTooltip(noctalia.tr("widget.tooltip"))
 end
 

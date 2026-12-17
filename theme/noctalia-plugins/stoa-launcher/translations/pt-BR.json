@@ -14,9 +14,7 @@
   },
   "home": {
     "favorites": "Favoritos",
-    "folders": "Pastas",
-    "no_favorites": "Clique com o botão direito num app e escolha Fixar — ou arraste-o para cá.",
-    "no_folders": "Nenhuma pasta ainda. Crie uma, ou clique com o direito num app → Nova pasta com este app."
+    "no_favorites": "Clique com o botão direito num app e escolha Fixar — ou arraste-o para cá."
   },
   "all": {
     "hidden": "Ocultos · {count}",
@@ -103,7 +101,8 @@
       "label": "Barra de pastas",
       "description": "Onde a barra de pastas fica no launcher.",
       "side": "Lateral esquerda",
-      "bottom": "Base"
+      "bottom": "Base",
+      "hidden": "Oculta"
     },
     "icon_size": {
       "label": "Tamanho dos ícones",
@@ -118,11 +117,40 @@
       "description": "Executa isto ao clicar na foto, em vez de abrir a página de perfil embutida. Vazio = página embutida."
     },
     "size": {
-      "label": "Tamanho",
-      "description": "Tamanho do launcher. Compacto 820×620, Normal 980×720, Grande 1240×860 (reduzido para caber na tela).",
-      "compact": "Compacto",
+      "label": "Largura",
+      "description": "Largura do launcher: Compacta 820, Normal 980, Larga 1240 px. A altura é uma configuração à parte.",
+      "compact": "Compacta",
       "normal": "Normal",
-      "large": "Grande"
+      "large": "Larga"
+    },
+    "custom_image": {
+      "label": "Imagem personalizada",
+      "description": "Uma imagem para o botão da barra no lugar do ícone. Deixe vazio para usar o ícone."
+    },
+    "height": {
+      "label": "Altura",
+      "description": "Altura do painel em pixels (reduzida para caber na tela)."
+    },
+    "accent": {
+      "label": "Cor de destaque",
+      "description": "Cor dos títulos, do item selecionado e do avatar.",
+      "primary": "Primária do tema",
+      "secondary": "Secundária do tema",
+      "tertiary": "Terciária do tema",
+      "custom": "Personalizada"
+    },
+    "accent_color": {
+      "label": "Cor personalizada"
+    },
+    "card_opacity": {
+      "label": "Opacidade dos cartões",
+      "description": "Fundo da busca, da barra de pastas, do conteúdo e do rodapé. Menos opacidade deixa o papel de parede aparecer mais."
+    },
+    "show_profile": {
+      "label": "Mostrar perfil"
+    },
+    "show_session": {
+      "label": "Mostrar botões de sessão"
     }
   }
 }

@@ -2,7 +2,7 @@
 --  Shared by the bar button and the ctl service.
 local M = {}
 
-local IDS = { compact = "compact", normal = "launcher", large = "large" }
+local IDS = { compact = "compact", normal = "normal", large = "wide" }
 
 function M.id()
     local size = noctalia.getConfig("size")

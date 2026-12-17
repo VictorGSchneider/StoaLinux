@@ -14,9 +14,7 @@
   },
   "home": {
     "favorites": "Favourites",
-    "folders": "Folders",
-    "no_favorites": "Right-click an app and choose Pin — or drag it here.",
-    "no_folders": "No folders yet. Create one, or right-click an app → New folder with this app."
+    "no_favorites": "Right-click an app and choose Pin — or drag it here."
   },
   "all": {
     "hidden": "Hidden · {count}",
@@ -103,7 +101,8 @@
       "label": "Folder bar",
       "description": "Where the folder bar sits in the launcher.",
       "side": "Left side",
-      "bottom": "Bottom"
+      "bottom": "Bottom",
+      "hidden": "Hidden"
     },
     "icon_size": {
       "label": "Icon size",
@@ -118,11 +117,40 @@
       "description": "Run this when the photo is clicked instead of opening the built-in profile page. Empty = built-in page."
     },
     "size": {
-      "label": "Size",
-      "description": "Launcher size. Compact 820×620, Normal 980×720, Large 1240×860 (shrunk to fit the screen).",
+      "label": "Width",
+      "description": "Launcher width: Compact 820, Normal 980, Wide 1240 px. Height is its own setting.",
       "compact": "Compact",
       "normal": "Normal",
-      "large": "Large"
+      "large": "Wide"
+    },
+    "custom_image": {
+      "label": "Custom image",
+      "description": "An image for the bar button instead of the icon. Leave empty to use the icon."
+    },
+    "height": {
+      "label": "Height",
+      "description": "Panel height in pixels (shrunk to fit the screen)."
+    },
+    "accent": {
+      "label": "Accent colour",
+      "description": "Colour of headings, the selected tile and the avatar.",
+      "primary": "Theme primary",
+      "secondary": "Theme secondary",
+      "tertiary": "Theme tertiary",
+      "custom": "Custom"
+    },
+    "accent_color": {
+      "label": "Custom colour"
+    },
+    "card_opacity": {
+      "label": "Card opacity",
+      "description": "Background of the search bar, folder bar, content and footer. Lower lets more of the wallpaper through."
+    },
+    "show_profile": {
+      "label": "Show profile"
+    },
+    "show_session": {
+      "label": "Show session buttons"
     }
   }
 }

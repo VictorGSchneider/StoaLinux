@@ -8,7 +8,8 @@
 --
 --    {
 --      "version": 1,
---      "favorites": ["kitty.desktop", …],          -- ordered
+--      "home": ["app:kitty.desktop", "folder:f2", …], -- the home grid, in order:
+--                                                    -- pinned apps and folders mixed
 --      "folders": [
 --        { "id": "f1", "name": "Dev", "glyph": "code",
 --          "category": "Development",               -- optional: auto-filled
@@ -19,6 +20,11 @@
 --      "names": { "kitty.desktop": "Terminal" },    -- user renames
 --      "hidden": ["…"]                              -- left out everywhere
 --    }
+--
+--  Folders are defined in `folders`; where (and whether) one shows on the
+--  home grid is its "folder:<id>" entry in `home`, and the folder bar
+--  follows that same order. Older files had a separate `favorites` list
+--  shown above the folders; normalize() folds it into `home`.
 --
 --  A folder with a `category` lists every app of that freedesktop main
 --  category plus its manual `apps`, minus `exclude`; one without is a plain
@@ -60,16 +66,22 @@ local SEED_FAVORITES = {
 }
 
 local function seed()
-    local d = { version = 1, favorites = {}, folders = {}, nextId = 1, names = {}, hidden = {} }
+    local d = { version = 2, home = {}, folders = {}, nextId = 1, names = {}, hidden = {} }
+    local pinned = 0
     for _, id in ipairs(SEED_FAVORITES) do
-        if apps.get(id) and #d.favorites < 8 then d.favorites[#d.favorites + 1] = id end
+        if apps.get(id) and pinned < 8 then
+            d.home[#d.home + 1] = "app:" .. id
+            pinned = pinned + 1
+        end
     end
     for _, c in ipairs(apps.CATEGORIES) do
         if #apps.inCategory(c.key) > 0 then
+            local fid = "f" .. d.nextId
             d.folders[#d.folders + 1] = {
-                id = "f" .. d.nextId, name = "", glyph = c.glyph,
+                id = fid, name = "", glyph = c.glyph,
                 category = c.key, apps = {}, exclude = {},
             }
+            d.home[#d.home + 1] = "folder:" .. fid
             d.nextId = d.nextId + 1
         end
     end
@@ -78,9 +90,20 @@ end
 
 local function normalize(d)
     if type(d) ~= "table" then return nil end
-    d.version = 1
-    if type(d.favorites) ~= "table" then d.favorites = {} end
     if type(d.folders) ~= "table" then d.folders = {} end
+    -- v1 → v2: favourites then folders, as the old home page showed them
+    if type(d.home) ~= "table" or (d.version or 1) < 2 then
+        local home = {}
+        if type(d.favorites) == "table" then
+            for _, id in ipairs(d.favorites) do home[#home + 1] = "app:" .. id end
+        end
+        for _, f in ipairs(d.folders) do
+            if type(f) == "table" and f.id then home[#home + 1] = "folder:" .. f.id end
+        end
+        d.home = home
+    end
+    d.favorites = nil
+    d.version = 2
     if type(d.nextId) ~= "number" then d.nextId = #d.folders + 1 end
     -- an empty JSON object decodes as an empty table either way
     if type(d.names) ~= "table" then d.names = {} end
@@ -193,15 +216,52 @@ function M.visibleApps()
     return out
 end
 
--- ── Favourites ──
+-- ── Home grid ──
+-- Keys: "app:<desktop id>" and "folder:<folder id>".
 
-function M.isFavorite(id) return indexOf(M.load().favorites, id) ~= nil end
+function M.isFavorite(id) return indexOf(M.load().home, "app:" .. id) ~= nil end
 
 function M.toggleFavorite(id)
-    local favs = M.load().favorites
-    local i = indexOf(favs, id)
-    if i then table.remove(favs, i) else favs[#favs + 1] = id end
+    local home = M.load().home
+    local i = indexOf(home, "app:" .. id)
+    if i then table.remove(home, i) else home[#home + 1] = "app:" .. id end
     M.save()
+end
+
+-- The home grid as { kind = "app", app } / { kind = "folder", folder }
+-- items, skipping uninstalled, hidden and dangling entries.
+function M.homeItems()
+    local out = {}
+    for _, key in ipairs(M.load().home) do
+        local kind, ref = string.match(key, "^(%a+):(.+)$")
+        if kind == "app" then
+            local app = apps.get(ref)
+            if app and not M.isHidden(ref) then out[#out + 1] = { kind = "app", key = key, app = app } end
+        elseif kind == "folder" then
+            local f = M.folder(ref)
+            if f then out[#out + 1] = { kind = "folder", key = key, folder = f } end
+        end
+    end
+    return out
+end
+
+-- Folders in home-grid order (the folder bar's order); any folder with no
+-- home entry goes last.
+function M.orderedFolders()
+    local d = M.load()
+    local out, seen = {}, {}
+    for _, key in ipairs(d.home) do
+        local fid = string.match(key, "^folder:(.+)$")
+        local f = fid and M.folder(fid)
+        if f and not seen[fid] then
+            out[#out + 1] = f
+            seen[fid] = true
+        end
+    end
+    for _, f in ipairs(d.folders) do
+        if not seen[f.id] then out[#out + 1] = f end
+    end
+    return out
 end
 
 -- ── Folders ──
@@ -261,6 +321,7 @@ function M.createFolder(name, category, glyph)
     }
     d.nextId = d.nextId + 1
     d.folders[#d.folders + 1] = f
+    d.home[#d.home + 1] = "folder:" .. f.id
     M.save()
     return f
 end
@@ -277,17 +338,28 @@ function M.deleteFolder(fid)
     local _, i = M.folder(fid)
     if i then
         table.remove(M.load().folders, i)
+        local home = M.load().home
+        local h = indexOf(home, "folder:" .. fid)
+        if h then table.remove(home, h) end
         M.save()
     end
 end
 
+-- Move a folder one place up/down among the folders (folder bar order),
+-- by swapping it with the neighbouring folder's slot in `home`; the apps
+-- between them stay where they are.
 function M.moveFolder(fid, delta)
-    local folders = M.load().folders
-    local _, i = M.folder(fid)
-    if i == nil then return end
-    local j = i + delta
-    if j < 1 or j > #folders then return end
-    folders[i], folders[j] = folders[j], folders[i]
+    local home = M.load().home
+    local slots = {}
+    for i, key in ipairs(home) do
+        if string.sub(key, 1, 7) == "folder:" then slots[#slots + 1] = i end
+    end
+    local me = indexOf(home, "folder:" .. fid)
+    if me == nil then return end
+    local pos = indexOf(slots, me)
+    local other = slots[pos + delta]
+    if other == nil then return end
+    home[me], home[other] = home[other], home[me]
     M.save()
 end
 
@@ -323,8 +395,11 @@ local function moveIn(list, id, anchor)
     if to then table.insert(list, to, id) else list[#list + 1] = id end
 end
 
-function M.moveFavorite(id, anchor)
-    moveIn(M.load().favorites, id, anchor)
+-- Reorder the home grid: `key` ("app:…"/"folder:…") goes before `anchor`
+-- (also a key), or to the end when anchor is nil.
+function M.moveHome(key, anchor)
+    if key == anchor then return end
+    moveIn(M.load().home, key, anchor)
     M.save()
 end
 

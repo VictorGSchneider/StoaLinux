@@ -20,7 +20,9 @@
 #    - drag an app onto a folder (or Favourites) in the folder bar to add
 #      it; drag tiles within Favourites or a folder to reorder them
 #    - big icons, no "recent" section
-#    - three sizes (compact / normal / large), picked in the settings
+#    - settings: width preset, free height, icon size, accent colour,
+#      card opacity, folder bar side/bottom/hidden, profile and session
+#      buttons on/off, bar icon (glyph or image)
 #
 #  The favourites/folders arrangement is stored in the plugin data dir
 #  (~/.local/state/noctalia/plugins/stoa/launcher/launcher.json or the
@@ -60,17 +62,31 @@ entry = "widget.luau"
   label_key = "settings.icon.label"
   description_key = "settings.icon.description"
 
-# Sizes. A panel's size is fixed by its manifest entry (no runtime resize
-# in the plugin API), so each size is an entry of its own and the `size`
+  # An image instead of the glyph (the built-in launcher's
+  # launcher_custom_image); empty = use the glyph above.
+  [[widget.setting]]
+  key       = "custom_image"
+  type      = "file"
+  default   = ""
+  extensions = [".svg", ".png", ".jpg", ".jpeg", ".webp"]
+  label_key = "settings.custom_image.label"
+  description_key = "settings.custom_image.description"
+
+# Sizes. A panel's width is fixed by its manifest entry (no runtime resize
+# in the plugin API), so each width is an entry of its own and the `size`
 # setting picks which one the bar button and the ctl service open. All
 # three run lib/launcher.luau; each shim's width must match its entry.
+# Height is free: `height = "content"` makes the panel as tall as the tree
+# it renders, and the launcher renders the `height` setting (up to
+# max_height; Noctalia clamps to the screen either way).
 # Noctalia injects Attached/Floating, Position and Open-near-click per
 # entry (<entry>_placement, …), so set those on the size you use.
 [[panel]]
 id              = "compact"
 entry           = "panel-compact.luau"
 width           = 820
-height          = 620
+height          = "content"
+max_height      = 1400
 placement       = "attached"
 position        = "center"
 open_near_click = true
@@ -78,10 +94,11 @@ keyboard_focus  = "exclusive"
 capture_keys    = ["Up", "Down", "Left", "Right", "Return", "KP_Enter"]
 
 [[panel]]
-id              = "launcher"
+id              = "normal"
 entry           = "panel.luau"
 width           = 980
-height          = 720
+height          = "content"
+max_height      = 1400
 placement       = "attached"
 position        = "center"
 open_near_click = true
@@ -92,10 +109,11 @@ keyboard_focus  = "exclusive"
 capture_keys    = ["Up", "Down", "Left", "Right", "Return", "KP_Enter"]
 
 [[panel]]
-id              = "large"
-entry           = "panel-large.luau"
+id              = "wide"
+entry           = "panel-wide.luau"
 width           = 1240
-height          = 860
+height          = "content"
+max_height      = 1400
 placement       = "attached"
 position        = "center"
 open_near_click = true
@@ -120,6 +138,16 @@ options = [
 ]
 
 [[setting]]
+key       = "height"
+type      = "int"
+default   = 720
+min       = 480
+max       = 1400
+step      = 20
+label_key = "settings.height.label"
+description_key = "settings.height.description"
+
+[[setting]]
 key       = "folder_bar"
 type      = "select"
 default   = "side"
@@ -128,6 +156,7 @@ description_key = "settings.folder_bar.description"
 options = [
   { value = "side",   label_key = "settings.folder_bar.side" },
   { value = "bottom", label_key = "settings.folder_bar.bottom" },
+  { value = "hidden", label_key = "settings.folder_bar.hidden" },
 ]
 
 [[setting]]
@@ -139,6 +168,49 @@ max       = 128
 step      = 4
 label_key = "settings.icon_size.label"
 description_key = "settings.icon_size.description"
+
+# ── Look ──
+[[setting]]
+key       = "accent"
+type      = "select"
+default   = "primary"
+label_key = "settings.accent.label"
+description_key = "settings.accent.description"
+options = [
+  { value = "primary",   label_key = "settings.accent.primary" },
+  { value = "secondary", label_key = "settings.accent.secondary" },
+  { value = "tertiary",  label_key = "settings.accent.tertiary" },
+  { value = "custom",    label_key = "settings.accent.custom" },
+]
+
+[[setting]]
+key       = "accent_color"
+type      = "color"
+default   = "#c49a5c"
+label_key = "settings.accent_color.label"
+visible_when = { key = "accent", values = ["custom"] }
+
+[[setting]]
+key       = "card_opacity"
+type      = "double"
+default   = 0.8
+min       = 0.0
+max       = 1.0
+step      = 0.05
+label_key = "settings.card_opacity.label"
+description_key = "settings.card_opacity.description"
+
+[[setting]]
+key       = "show_profile"
+type      = "bool"
+default   = true
+label_key = "settings.show_profile.label"
+
+[[setting]]
+key       = "show_session"
+type      = "bool"
+default   = true
+label_key = "settings.show_session.label"
 
 [[setting]]
 key       = "confirm_power"
