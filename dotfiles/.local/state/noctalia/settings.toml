@@ -17,7 +17,7 @@ capsule_foreground = "on_surface"
 capsule_opacity = 0.6899999845772982
 capsule_padding = 7.0
 capsule_thickness = 0.749999986961484
-center = [ "clock", "taskbar", "launcher", "workspaces", "widget" ]
+center = [ "clock", "taskbar", "stoa/launcher:button", "workspaces", "widget" ]
 compositor_blur = false
 end = [ "tray", "notifications", "clipboard", "stoa/drive:pill", "group:g1", "pill", "session" ]
 font_family = "EB Garamond"
@@ -180,6 +180,12 @@ manage_open_near_click = true
 [plugin_settings."stoa/keybinds"]
 cheatsheet_open_near_click = true
 icon = "keyboard-hide"
+
+[plugin_settings."stoa/launcher"]
+folder_bar = "hidden"
+height = 600
+icon_size = 60
+size = "compact"
 
 [plugin_settings."stoa/predict"]
 popup_placement = "attached"
