@@ -182,12 +182,13 @@ cheatsheet_open_near_click = true
 icon = "keyboard-hide"
 
 [plugin_settings."stoa/launcher"]
+card_opacity = 0.6000000000000001
 folder_bar = "hidden"
 height = 600
 icon_size = 60
 size = "compact"
-spacing_h = 30
-spacing_v = 30
+spacing_h = 0
+spacing_v = 0
 
 [plugin_settings."stoa/predict"]
 popup_placement = "attached"
