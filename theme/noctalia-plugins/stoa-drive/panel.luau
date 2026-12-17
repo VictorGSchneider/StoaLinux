@@ -59,10 +59,28 @@ local function sel(props) return node("select", props) end
 local function inp(props) return node("input", props) end
 local function prog(props) return node("progress", props) end
 
+-- ── Card ──
+-- Mirrors the official plugins (timer, world_clock, wallpaper_depth,
+-- umbriel-*): each group of rows sits inside a filled, rounded card rather
+-- than straight on the panel's backdrop, so the text draws its contrast from
+-- the card. See stoa-health/panel.luau for why the fill is surface/0.8 rather
+-- than upstream's surface_container/0.35 -- the short version is that
+-- [bar.default] runs background_opacity = 0 and an attached panel inherits it,
+-- so this card is all that separates the text from the wallpaper.
+local CARD_FILL = "surface/0.8"
+local function card(props, children)
+    local p = props or {}
+    if p.gap == nil then p.gap = 8 end
+    if p.padding == nil then p.padding = 10 end
+    if p.radius == nil then p.radius = 8 end
+    if p.fill == nil then p.fill = CARD_FILL end
+    return col(p, children)
+end
+
 -- ── State ──
 
 local state = {
-    view = "main", -- "main" | "sync" | "accounts"
+    view = "sync", -- "main" | "sync" | "accounts"
 
     loaded = false,
     available = true,
@@ -294,9 +312,11 @@ end
 -- ── Rendering ──
 
 local function header(title, onBack)
-    return rowN({ align = "center", gap = 6 }, {
-        btn({ glyph = "chevron-left", variant = "ghost", controlSize = "sm", onClick = onBack }),
-        lbl({ text = title, fontWeight = "bold", flexGrow = 1 }),
+    return card({ gap = 0 }, {
+        rowN({ align = "center", gap = 6 }, {
+            btn({ glyph = "chevron-left", variant = "ghost", controlSize = "sm", onClick = onBack }),
+            lbl({ text = title, fontWeight = "bold", flexGrow = 1 }),
+        }),
     })
 end
 
@@ -373,21 +393,19 @@ local function renderMain()
     else
         local items = {}
         for _, d in ipairs(state.drives) do
-            items[#items + 1] = driveRow(d)
-            items[#items + 1] = sep({ opacity = 0.3 })
+            items[#items + 1] = card({}, { driveRow(d) })
         end
-        items[#items] = nil -- drop the trailing separator
-        listArea = scr({ flexGrow = 1, gap = 10 }, items)
+        listArea = scr({ flexGrow = 1, gap = 8 }, items)
     end
 
-    return col({ flexGrow = 1, gap = 10, padding = 12 }, {
-        rowN({ align = "center" }, {
-            lbl({ text = "Cloud Drive", fontWeight = "bold", flexGrow = 1 }),
-            lbl({ text = statusLine(), color = "on_surface_variant", fontSize = 12 }),
+    return col({ flexGrow = 1, gap = 8, padding = 12 }, {
+        card({ gap = 0 }, {
+            rowN({ align = "center" }, {
+                lbl({ text = "Cloud Drive", fontWeight = "bold", flexGrow = 1 }),
+                lbl({ text = statusLine(), color = "on_surface_variant", fontSize = 12 }),
+            }),
         }),
-        sep({}),
         listArea,
-        sep({}),
         btn({
             text = "Sync Now", controlSize = "sm",
             onClick = syncNow,
@@ -439,41 +457,41 @@ local function renderSync()
     else
         local items = {}
         for _, p in ipairs(state.pairs) do
-            items[#items + 1] = pairRow(p)
-            items[#items + 1] = sep({ opacity = 0.3 })
+            items[#items + 1] = card({}, { pairRow(p) })
         end
-        items[#items] = nil
         listArea = scr({ flexGrow = 1, gap = 8 }, items)
     end
 
-    return col({ flexGrow = 1, gap = 10, padding = 12 }, {
+    return col({ flexGrow = 1, gap = 8, padding = 12 }, {
         header("Folder Sync", goToMain),
-        rowN({ align = "center", gap = 8 }, {
-            lbl({ text = "Auto-sync", flexGrow = 1 }),
-            tgl({
-                checked = state.autoSync,
-                onChange = function(value) toggleAutoSync(value == "true") end,
+        card({}, {
+            rowN({ align = "center", gap = 8 }, {
+                lbl({ text = "Auto-sync", flexGrow = 1 }),
+                tgl({
+                    checked = state.autoSync,
+                    onChange = function(value) toggleAutoSync(value == "true") end,
+                }),
             }),
         }),
-        sep({}),
         listArea,
-        sep({}),
-        lbl({ text = "Add pair", fontSize = 11, color = "on_surface_variant" }),
-        inp({
-            key = "remote-path-" .. state.pairFormGen, value = state.newRemotePath,
-            placeholder = "remote:path", fontSize = 12,
-            onChange = function(value) state.newRemotePath = value end,
-        }),
-        inp({
-            key = "local-path-" .. state.pairFormGen, value = state.newLocalPath,
-            placeholder = "~/local/path", fontSize = 12,
-            onChange = function(value) state.newLocalPath = value end,
-        }),
-        rowN({ gap = 6 }, {
-            btn({ text = "Add pair", flexGrow = 1, controlSize = "sm", onClick = addSyncPair }),
-            btn({
-                text = "Sync all now", flexGrow = 1, controlSize = "sm", variant = "outline",
-                onClick = syncNow,
+        card({ gap = 6 }, {
+            lbl({ text = "Add pair", fontSize = 11, color = "on_surface_variant" }),
+            inp({
+                key = "remote-path-" .. state.pairFormGen, value = state.newRemotePath,
+                placeholder = "remote:path", fontSize = 12,
+                onChange = function(value) state.newRemotePath = value end,
+            }),
+            inp({
+                key = "local-path-" .. state.pairFormGen, value = state.newLocalPath,
+                placeholder = "~/local/path", fontSize = 12,
+                onChange = function(value) state.newLocalPath = value end,
+            }),
+            rowN({ gap = 6 }, {
+                btn({ text = "Add pair", flexGrow = 1, controlSize = "sm", onClick = addSyncPair }),
+                btn({
+                    text = "Sync all now", flexGrow = 1, controlSize = "sm", variant = "outline",
+                    onClick = syncNow,
+                }),
             }),
         }),
     })
@@ -508,10 +526,8 @@ local function renderAccounts()
     else
         local items = {}
         for _, d in ipairs(state.drives) do
-            items[#items + 1] = accountRow(d)
-            items[#items + 1] = sep({ opacity = 0.3 })
+            items[#items + 1] = card({}, { accountRow(d) })
         end
-        items[#items] = nil
         listArea = scr({ flexGrow = 1, gap = 8 }, items)
     end
 
@@ -520,21 +536,22 @@ local function renderAccounts()
         providerOptions[#providerOptions + 1] = p.label
     end
 
-    return col({ flexGrow = 1, gap = 10, padding = 12 }, {
+    return col({ flexGrow = 1, gap = 8, padding = 12 }, {
         header("Accounts", goToMain),
         listArea,
-        sep({}),
-        lbl({ text = "Add account", fontSize = 11, color = "on_surface_variant" }),
-        sel({
-            options = providerOptions, selectedIndex = state.providerIndex - 1,
-            onChange = function(idxStr) state.providerIndex = tonumber(idxStr) + 1 end,
+        card({ gap = 6 }, {
+            lbl({ text = "Add account", fontSize = 11, color = "on_surface_variant" }),
+            sel({
+                options = providerOptions, selectedIndex = state.providerIndex - 1,
+                onChange = function(idxStr) state.providerIndex = tonumber(idxStr) + 1 end,
+            }),
+            inp({
+                key = "account-name-" .. state.addAccountFormGen, value = state.newAccountName,
+                placeholder = "Account name (e.g. personal)", fontSize = 12,
+                onChange = function(value) state.newAccountName = value end,
+            }),
+            btn({ text = "Create (opens a terminal)", onClick = createAccount }),
         }),
-        inp({
-            key = "account-name-" .. state.addAccountFormGen, value = state.newAccountName,
-            placeholder = "Account name (e.g. personal)", fontSize = 12,
-            onChange = function(value) state.newAccountName = value end,
-        }),
-        btn({ text = "Create (opens a terminal)", onClick = createAccount }),
     })
 end
 
@@ -551,7 +568,7 @@ end
 -- ── Lifecycle ──
 
 function onOpen(context)
-    state.view = "main"
+    state.view = "sync"
     state.pendingRemoveAccount = nil
     panel.setWantsSecondTicks(true)
     refreshStatus()

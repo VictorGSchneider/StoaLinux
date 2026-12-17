@@ -7,12 +7,14 @@ ui_scale = 1.0500000081956387
 enabled = true
 
 [bar.default]
+auto_hide = true
+background_opacity = 0.0
 capsule = true
-capsule_border = "on_primary"
+capsule_border = "outline_variant"
 capsule_border_width = 0.0
-capsule_fill = "primary_container"
+capsule_fill = "surface_container"
 capsule_foreground = "on_surface"
-capsule_opacity = 0.5999999865889549
+capsule_opacity = 0.85
 capsule_padding = 7.0
 capsule_thickness = 0.749999986961484
 center = [ "clock", "taskbar", "launcher", "workspaces", "widget" ]
@@ -26,7 +28,6 @@ padding = 15
 radius = 30
 reserve_space = false
 scale = 1.2000000104308128
-smart_auto_hide = true
 start = [ "sysmon", "weather", "stoa/health:pill", "media" ]
 
     [bar.default.dead_zone.actions]
@@ -35,17 +36,17 @@ start = [ "sysmon", "weather", "stoa/health:pill", "media" ]
     scroll_up = "volume-up 1"
 
     [[bar.default.capsule_group]]
-    accordion = false
+    accordion = true
     accordion_delay_ms = 50
     accordion_direction = "end"
-    border = ""
-    border_width = 1.0
+    border = "outline_variant"
+    border_width = 0.0
     enabled = true
-    fill = "primary_container"
+    fill = "surface_container"
     foreground = "on_surface"
     id = "g1"
-    members = [ "network", "bluetooth", "volume", "brightness", "battery" ]
-    opacity = 0.6499999761581421
+    members = [ "battery", "volume", "network", "bluetooth", "brightness" ]
+    opacity = 0.8500000238418579
     padding = 6.0
 
 [brightness]
@@ -243,7 +244,7 @@ telemetry_enabled = true
     open_near_click_wallpaper = true
     session_placement = "floating"
     session_position = "center"
-    transparency_mode = "glass"
+    transparency_mode = "soft"
 
     [shell.screenshot]
     annotate = true
@@ -298,6 +299,7 @@ rotate_album_art = true
 title_scroll = "always"
 
 [widget.pill]
+enabled = false
 type = "stoa/keybinds:pill"
 
 [widget.sysmon]

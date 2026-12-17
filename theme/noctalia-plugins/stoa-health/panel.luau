@@ -54,6 +54,33 @@ local function sep(props) return node("separator", props) end
 local function scr(props, children) return node("scroll", props, children) end
 local function prog(props) return node("progress", props) end
 
+-- ── Card ──
+-- The official plugins (timer, world_clock, wallpaper_depth, umbriel-*) never
+-- put rows straight onto the panel's own backdrop: each group sits inside a
+-- filled, rounded card -- `ui.column({ padding, radius = 8, fill =
+-- "surface_container/0.35" })` -- and the text takes its contrast from that
+-- card rather than from whatever is behind the panel.
+--
+-- Same idea here, with two deliberate differences. The fill is `surface`
+-- (#211e19) rather than `surface_container` (#2d2921) because it is darker, and
+-- the alpha is 0.8 rather than upstream's 0.35, because upstream's panels sit on
+-- an opaque backdrop and Stoa's do not: [bar.default] runs background_opacity =
+-- 0, an attached panel inherits that, so this card is the only thing between the
+-- label and the wallpaper. Measured against the brightest wallpaper in
+-- ~/Pictures/Wallpapers (the parchment quotes, mean luma ~#ababab, 95th
+-- percentile ~#d4d4d4), surface/0.8 keeps on_surface at 6.4:1 and
+-- on_surface_variant at 4.6:1 -- both over the 4.5:1 WCAG AA floor -- while
+-- staying visibly translucent.
+local CARD_FILL = "surface/0.8"
+local function card(props, children)
+    local p = props or {}
+    if p.gap == nil then p.gap = 8 end
+    if p.padding == nil then p.padding = 10 end
+    if p.radius == nil then p.radius = 8 end
+    if p.fill == nil then p.fill = CARD_FILL end
+    return col(p, children)
+end
+
 -- ── State ──
 
 local state = {
@@ -354,9 +381,11 @@ end
 -- ── Rendering ──
 
 local function header(title, onBack)
-    return rowN({ align = "center", gap = 6 }, {
-        btn({ glyph = "chevron-left", variant = "ghost", controlSize = "sm", onClick = onBack }),
-        lbl({ text = title, fontWeight = "bold", flexGrow = 1 }),
+    return card({ gap = 0 }, {
+        rowN({ align = "center", gap = 6 }, {
+            btn({ glyph = "chevron-left", variant = "ghost", controlSize = "sm", onClick = onBack }),
+            lbl({ text = title, fontWeight = "bold", flexGrow = 1 }),
+        }),
     })
 end
 
@@ -448,32 +477,36 @@ local function renderMain()
             doctorText = string.format("%d issues · %d warnings", state.doctorIssues, state.doctorWarnings)
         end
 
-        body = scr({ flexGrow = 1, gap = 10 }, {
-            statRow("Doctor", doctorText),
-            statRow("Failed units", tostring(state.failedUnits)),
-            hwSummaryRow(),
-            sep({ opacity = 0.3 }),
-            meterRow("CPU", state.cpuTempC,
-                string.format("%.0f°C · %.0f%% load", state.cpuTempC, state.cpuLoadPct)),
-            meterRow("GPU", state.gpuTempC, string.format("%.0f°C", state.gpuTempC)),
-            meterRow("Memory", state.memUsedPct,
-                string.format("%.1f/%.1f GiB (%.0f%%)", state.memUsedGiB, state.memTotalGiB, state.memUsedPct)),
-            meterRow("Disk /", state.diskUsedPct,
-                string.format("%.0f%% used · %.1f GiB free", state.diskUsedPct, state.diskFreeGiB)),
-            sep({ opacity = 0.3 }),
-            statRow("Updates pending", tostring(state.updates)),
-            statRow("Uptime", state.uptime),
+        body = scr({ flexGrow = 1, gap = 8 }, {
+            card({}, {
+                statRow("Doctor", doctorText),
+                statRow("Failed units", tostring(state.failedUnits)),
+                hwSummaryRow(),
+            }),
+            card({}, {
+                meterRow("CPU", state.cpuTempC,
+                    string.format("%.0f°C · %.0f%% load", state.cpuTempC, state.cpuLoadPct)),
+                meterRow("GPU", state.gpuTempC, string.format("%.0f°C", state.gpuTempC)),
+                meterRow("Memory", state.memUsedPct,
+                    string.format("%.1f/%.1f GiB (%.0f%%)", state.memUsedGiB, state.memTotalGiB, state.memUsedPct)),
+                meterRow("Disk /", state.diskUsedPct,
+                    string.format("%.0f%% used · %.1f GiB free", state.diskUsedPct, state.diskFreeGiB)),
+            }),
+            card({}, {
+                statRow("Updates pending", tostring(state.updates)),
+                statRow("Uptime", state.uptime),
+            }),
         })
     end
 
-    return col({ flexGrow = 1, gap = 10, padding = 12 }, {
-        rowN({ align = "center" }, {
-            lbl({ text = "Stoa Health", fontWeight = "bold", flexGrow = 1 }),
-            lbl({ text = statusLine(), color = statusColor(), fontSize = 12 }),
+    return col({ flexGrow = 1, gap = 8, padding = 12 }, {
+        card({ gap = 0 }, {
+            rowN({ align = "center" }, {
+                lbl({ text = "Stoa Health", fontWeight = "bold", flexGrow = 1 }),
+                lbl({ text = statusLine(), color = statusColor(), fontSize = 12 }),
+            }),
         }),
-        sep({}),
         body,
-        sep({}),
         rowN({ gap = 6 }, {
             btn({ text = "Run Doctor", flexGrow = 1, controlSize = "sm", onClick = runDoctor }),
             btn({ text = "Open Log", flexGrow = 1, controlSize = "sm", variant = "outline", onClick = openLog }),
@@ -524,7 +557,7 @@ local function systemSnapshotSection()
             add(btn({ text = "Enable boot menu", controlSize = "sm", variant = "outline", onClick = setupSystemSnapshots }))
         end
     end
-    return col({ gap = 6 }, children)
+    return card({ gap = 6 }, children)
 end
 
 -- "18 snapshots · latest today 14:02 · ↑12 +3" — taken automatically
@@ -551,7 +584,7 @@ end
 
 -- One block per kind: what is there, take a new one, look inside.
 local function snapshotListSection(title, line, takeLabel, onTake, onOpen)
-    return col({ gap = 6 }, {
+    return card({ gap = 6 }, {
         lbl({ text = title, fontWeight = "bold", fontSize = 12 }),
         lbl({ text = line, color = "on_surface_variant", fontSize = 12 }),
         rowN({ gap = 6 }, {
@@ -562,12 +595,10 @@ local function snapshotListSection(title, line, takeLabel, onTake, onOpen)
 end
 
 local function renderSnapshots()
-    return col({ flexGrow = 1, gap = 10, padding = 12 }, {
+    return col({ flexGrow = 1, gap = 8, padding = 12 }, {
         header("Snapshots", goToMain),
         systemSnapshotSection(),
-        sep({}),
         snapshotListSection("Packages", packagesLine(), "Snapshot now", snapshotPackages, openPackageSnapshots),
-        sep({ opacity = 0.3 }),
         snapshotListSection("Configs", configsLine(), "Back up now", backupConfigs, openConfigBackups),
     })
 end
@@ -693,32 +724,37 @@ local function renderHardware()
     local function add(n) children[#children + 1] = n end
 
     if state.hw == nil then
-        add(lbl({ text = "Hardware checks unavailable — stoa-hardware did not run.",
-            color = "on_surface_variant", fontSize = 12 }))
+        add(card({}, {
+            lbl({ text = "Hardware checks unavailable — stoa-hardware did not run.",
+                color = "on_surface_variant", fontSize = 12 }),
+        }))
     else
+        -- Two cards instead of a separator: the findings, then the inventory.
+        local notes = {}
         local findings = state.hw.findings or {}
         if #findings == 0 then
-            add(lbl({ text = "No hardware problems found", color = "secondary", fontSize = 12 }))
+            notes[#notes + 1] = lbl({ text = "No hardware problems found", color = "secondary", fontSize = 12 })
         else
             for i, f in ipairs(findings) do
                 if i > 5 then break end
-                add(lbl({ text = clip(f.msg or "", 50), fontSize = 11,
-                    color = levelColor(f.level) or "on_surface_variant" }))
+                notes[#notes + 1] = lbl({ text = clip(f.msg or "", 50), fontSize = 11,
+                    color = levelColor(f.level) or "on_surface_variant" })
             end
             if #findings > 5 then
-                add(lbl({ text = string.format("… and %d more — see the full report", #findings - 5),
-                    fontSize = 11, color = "on_surface_variant" }))
+                notes[#notes + 1] = lbl({ text = string.format("… and %d more — see the full report", #findings - 5),
+                    fontSize = 11, color = "on_surface_variant" })
             end
         end
-        add(sep({ opacity = 0.3 }))
-        for _, r in ipairs(hwRows()) do add(r) end
+        add(card({ gap = 4 }, notes))
+        add(card({ gap = 4 }, hwRows()))
     end
 
-    return col({ flexGrow = 1, gap = 10, padding = 12 }, {
+    return col({ flexGrow = 1, gap = 8, padding = 12 }, {
         header("Hardware", goToMain),
         scr({ flexGrow = 1, gap = 8 }, children),
-        sep({}),
-        lbl({ text = "SMART tests ask for your password.", color = "on_surface_variant", fontSize = 11 }),
+        card({ gap = 0 }, {
+            lbl({ text = "SMART tests ask for your password.", color = "on_surface_variant", fontSize = 11 }),
+        }),
         rowN({ gap = 6 }, {
             btn({ text = "SMART test", flexGrow = 1, controlSize = "sm", onClick = smartTestShort }),
             btn({ text = "Extended…", flexGrow = 1, controlSize = "sm", variant = "outline", onClick = smartTestExtended }),
@@ -743,14 +779,15 @@ local function renderMaintenance()
     local schedText = "auto-cleanup disabled"
     if state.scheduled then schedText = "auto-cleanup enabled" end
 
-    return col({ flexGrow = 1, gap = 10, padding = 12 }, {
+    return col({ flexGrow = 1, gap = 8, padding = 12 }, {
         header("Maintenance", goToMain),
-        lbl({
-            text = string.format("%d updates pending · %s", state.updates, schedText),
-            color = "on_surface_variant", fontSize = 12,
+        card({ gap = 0 }, {
+            lbl({
+                text = string.format("%d updates pending · %s", state.updates, schedText),
+                color = "on_surface_variant", fontSize = 12,
+            }),
         }),
-        sep({}),
-        col({ flexGrow = 1, gap = 6 }, {
+        card({ flexGrow = 1, gap = 6 }, {
             btn({ text = "Update all (pacman + AUR)", controlSize = "sm", onClick = updateAll }),
             rowN({ gap = 6 }, {
                 btn({ text = "Update system", flexGrow = 1, controlSize = "sm", variant = "outline", onClick = updateSystem }),

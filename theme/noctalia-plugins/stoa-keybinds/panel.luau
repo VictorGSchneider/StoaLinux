@@ -26,6 +26,22 @@ local function btn(props) return node("button", props) end
 local function sep(props) return node("separator", props) end
 local function scr(props, children) return node("scroll", props, children) end
 
+-- ── Card ──
+-- Mirrors the official plugins (timer, world_clock, wallpaper_depth,
+-- umbriel-*): each section sits inside a filled, rounded card rather than
+-- straight on the panel's backdrop, so the text draws its contrast from the
+-- card. See stoa-health/panel.luau for why the fill is surface/0.8 rather than
+-- upstream's surface_container/0.35.
+local CARD_FILL = "surface/0.8"
+local function card(props, children)
+    local p = props or {}
+    if p.gap == nil then p.gap = 8 end
+    if p.padding == nil then p.padding = 10 end
+    if p.radius == nil then p.radius = 8 end
+    if p.fill == nil then p.fill = CARD_FILL end
+    return col(p, children)
+end
+
 -- ── State ──
 
 local state = {
@@ -90,7 +106,7 @@ local function sectionBlock(section)
     for _, b in ipairs(section.binds) do
         children[#children + 1] = bindRow(b)
     end
-    return col({ gap = 4 }, children)
+    return card({ gap = 4 }, children)
 end
 
 local function body()
@@ -107,11 +123,10 @@ local function body()
     end
 
     local children = {}
-    for i, section in ipairs(state.sections) do
-        if i > 1 then children[#children + 1] = sep({ opacity = 0.3 }) end
+    for _, section in ipairs(state.sections) do
         children[#children + 1] = sectionBlock(section)
     end
-    return scr({ flexGrow = 1, gap = 10 }, children)
+    return scr({ flexGrow = 1, gap = 8 }, children)
 end
 
 function render()
@@ -120,14 +135,14 @@ function render()
         subtitle = string.format("%d binds", state.binds)
     end
 
-    panel.render(col({ flexGrow = 1, gap = 10, padding = 12 }, {
-        rowN({ align = "center" }, {
-            lbl({ text = "Stoa Keybinds", fontWeight = "bold", flexGrow = 1 }),
-            lbl({ text = subtitle, color = "on_surface_variant", fontSize = 12 }),
+    panel.render(col({ flexGrow = 1, gap = 8, padding = 12 }, {
+        card({ gap = 0 }, {
+            rowN({ align = "center" }, {
+                lbl({ text = "Stoa Keybinds", fontWeight = "bold", flexGrow = 1 }),
+                lbl({ text = subtitle, color = "on_surface_variant", fontSize = 12 }),
+            }),
         }),
-        sep({}),
         body(),
-        sep({}),
         rowN({ gap = 6 }, {
             btn({ text = "Open as window", flexGrow = 1, controlSize = "sm", variant = "outline",
                   onClick = function() noctalia.runAsync(TOGGLE_BIN) end }),

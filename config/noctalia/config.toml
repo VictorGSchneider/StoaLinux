@@ -33,7 +33,7 @@ enabled = true
 speed   = 1.0
 
 [shell.panel]
-transparency_mode        = "glass"
+transparency_mode        = "soft"
 borders                  = false
 shadow                   = true
 launcher_placement       = "attached"
@@ -253,11 +253,11 @@ font_scale         = 1.2
 font_weight        = 600
 contact_shadow     = true
 capsule            = true
-capsule_fill       = "on_primary"
-capsule_foreground = "primary"
-capsule_border     = "on_primary"
+capsule_fill       = "surface_container"
+capsule_foreground = "on_surface"
+capsule_border     = "outline_variant"
 capsule_border_width = 0.0
-capsule_opacity    = 0.66
+capsule_opacity    = 0.85
 
 start  = ["sysmon", "weather", "stoa/health:pill", "media"]
 center = ["clock", "taskbar", "launcher", "workspaces", "widget"]
@@ -278,11 +278,11 @@ members   = ["network", "bluetooth", "volume", "brightness", "battery"]
 enabled   = true
 accordion = false
 accordion_direction = "end"
-fill      = "on_primary"
-foreground = "primary"
-border    = "on_primary"
+fill      = "surface_container"
+foreground = "on_surface"
+border    = "outline_variant"
 border_width = 1.0
-opacity   = 1.0
+opacity   = 0.85
 padding   = 6.0
 
 # Bar widgets configured beyond their defaults.
