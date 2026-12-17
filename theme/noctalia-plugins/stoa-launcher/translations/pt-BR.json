@@ -1,0 +1,128 @@
+{
+  "widget": {
+    "tooltip": "Aplicativos"
+  },
+  "search": {
+    "placeholder": "Buscar apps…",
+    "results": "Resultados · {count}",
+    "none": "Nada encontrado para “{query}”"
+  },
+  "nav": {
+    "all_apps": "Todos os apps",
+    "back": "Voltar",
+    "new_folder": "Nova pasta"
+  },
+  "home": {
+    "favorites": "Favoritos",
+    "folders": "Pastas",
+    "no_favorites": "Clique com o botão direito num app e escolha Fixar — ou arraste-o para cá.",
+    "no_folders": "Nenhuma pasta ainda. Crie uma, ou clique com o direito num app → Nova pasta com este app."
+  },
+  "all": {
+    "hidden": "Ocultos · {count}",
+    "hidden_hint": "Fora da busca, das pastas e dos favoritos. Botão direito → Mostrar novamente."
+  },
+  "folder": {
+    "untitled": "Nova pasta",
+    "empty": "Pasta vazia. Arraste apps até ela na barra de pastas, ou botão direito num app → Adicionar à pasta.",
+    "category_hint": "Se preenche com todos os apps de {category}. O que você adicionar ou remover aqui é mantido."
+  },
+  "category": {
+    "Game": "Jogos",
+    "Development": "Desenvolvimento",
+    "Graphics": "Gráficos",
+    "AudioVideo": "Multimídia",
+    "Network": "Internet",
+    "Office": "Escritório",
+    "Education": "Educação",
+    "Science": "Ciência",
+    "Settings": "Configurações",
+    "System": "Sistema",
+    "Utility": "Utilitários"
+  },
+  "menu": {
+    "open": "Abrir",
+    "run_terminal": "Executar no terminal",
+    "run_admin": "Executar como administrador",
+    "pin": "Fixar nos favoritos",
+    "unpin": "Desafixar dos favoritos",
+    "add_to": "Adicionar à pasta",
+    "new_folder_with": "Nova pasta com este app…",
+    "remove_from": "Remover de {folder}",
+    "rename": "Renomear…",
+    "restore_name": "Restaurar nome ({name})",
+    "reveal_desktop": "Abrir local do atalho (.desktop)",
+    "reveal_program": "Abrir local do programa",
+    "program_not_found": "Programa não encontrado no PATH",
+    "hide": "Ocultar do launcher",
+    "unhide": "Mostrar novamente",
+    "settings": "Configurações do launcher",
+    "edit_folder": "Renomear / trocar ícone…",
+    "move_up": "Mover para cima",
+    "move_down": "Mover para baixo",
+    "delete_folder": "Excluir pasta"
+  },
+  "form": {
+    "new_title": "Nova pasta",
+    "edit_title": "Editar pasta",
+    "rename_app_title": "Renomear “{name}”",
+    "rename_app_hint": "Deixe vazio para voltar ao nome original.",
+    "name": "Nome",
+    "name_placeholder": "Nome da pasta",
+    "type": "Conteúdo",
+    "type_custom": "Personalizada — eu escolho os apps",
+    "type_hint": "Uma pasta de categoria se preenche sozinha e inclui apps novos quando instalados.",
+    "icon": "Ícone",
+    "cancel": "Cancelar",
+    "save": "Salvar"
+  },
+  "profile": {
+    "title": "Perfil",
+    "open": "Perfil",
+    "change_photo": "Trocar foto…",
+    "remove_photo": "Remover foto",
+    "choose_photo": "Escolha uma foto de perfil",
+    "images": "Imagens",
+    "stoa_settings": "Configurações do Stoa",
+    "launcher_settings": "Configurações do launcher"
+  },
+  "session": {
+    "lock": "Bloquear",
+    "logout": "Sair da sessão",
+    "suspend": "Suspender",
+    "reboot": "Reiniciar",
+    "shutdown": "Desligar",
+    "confirm": "Clique de novo"
+  },
+  "settings": {
+    "icon": {
+      "label": "Ícone na barra",
+      "description": "Glifo do botão do launcher na barra."
+    },
+    "folder_bar": {
+      "label": "Barra de pastas",
+      "description": "Onde a barra de pastas fica no launcher.",
+      "side": "Lateral esquerda",
+      "bottom": "Base"
+    },
+    "icon_size": {
+      "label": "Tamanho dos ícones",
+      "description": "Tamanho dos ícones dos apps em pixels. Os quadros crescem junto."
+    },
+    "confirm_power": {
+      "label": "Confirmar sair / reiniciar / desligar",
+      "description": "Esses botões pedem um segundo clique em até 4 segundos."
+    },
+    "profile_command": {
+      "label": "Comando do perfil",
+      "description": "Executa isto ao clicar na foto, em vez de abrir a página de perfil embutida. Vazio = página embutida."
+    },
+    "size": {
+      "label": "Tamanho",
+      "description": "Tamanho do launcher. Compacto 820×620, Normal 980×720, Grande 1240×860 (reduzido para caber na tela).",
+      "compact": "Compacto",
+      "normal": "Normal",
+      "large": "Grande"
+    }
+  }
+}

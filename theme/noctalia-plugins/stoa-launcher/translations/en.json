@@ -1,0 +1,128 @@
+{
+  "widget": {
+    "tooltip": "Applications"
+  },
+  "search": {
+    "placeholder": "Search apps…",
+    "results": "Results · {count}",
+    "none": "Nothing matches “{query}”"
+  },
+  "nav": {
+    "all_apps": "All apps",
+    "back": "Back",
+    "new_folder": "New folder"
+  },
+  "home": {
+    "favorites": "Favourites",
+    "folders": "Folders",
+    "no_favorites": "Right-click an app and choose Pin — or drag it here.",
+    "no_folders": "No folders yet. Create one, or right-click an app → New folder with this app."
+  },
+  "all": {
+    "hidden": "Hidden · {count}",
+    "hidden_hint": "Left out of search, folders and favourites. Right-click → Show again."
+  },
+  "folder": {
+    "untitled": "New folder",
+    "empty": "Empty folder. Drag apps onto it in the folder bar, or right-click an app → Add to folder.",
+    "category_hint": "Fills itself with every {category} app. Apps you add or remove here stick."
+  },
+  "category": {
+    "Game": "Games",
+    "Development": "Development",
+    "Graphics": "Graphics",
+    "AudioVideo": "Multimedia",
+    "Network": "Internet",
+    "Office": "Office",
+    "Education": "Education",
+    "Science": "Science",
+    "Settings": "Settings",
+    "System": "System",
+    "Utility": "Utilities"
+  },
+  "menu": {
+    "open": "Open",
+    "run_terminal": "Run in terminal",
+    "run_admin": "Run as administrator",
+    "pin": "Pin to favourites",
+    "unpin": "Unpin from favourites",
+    "add_to": "Add to folder",
+    "new_folder_with": "New folder with this app…",
+    "remove_from": "Remove from {folder}",
+    "rename": "Rename…",
+    "restore_name": "Restore name ({name})",
+    "reveal_desktop": "Open shortcut location (.desktop)",
+    "reveal_program": "Open program location",
+    "program_not_found": "Program not found on PATH",
+    "hide": "Hide from launcher",
+    "unhide": "Show again",
+    "settings": "Launcher settings",
+    "edit_folder": "Rename / change icon…",
+    "move_up": "Move up",
+    "move_down": "Move down",
+    "delete_folder": "Delete folder"
+  },
+  "form": {
+    "new_title": "New folder",
+    "edit_title": "Edit folder",
+    "rename_app_title": "Rename “{name}”",
+    "rename_app_hint": "Leave it empty to go back to the original name.",
+    "name": "Name",
+    "name_placeholder": "Folder name",
+    "type": "Contents",
+    "type_custom": "Custom — I pick the apps",
+    "type_hint": "A category folder fills itself and picks up new apps as they are installed.",
+    "icon": "Icon",
+    "cancel": "Cancel",
+    "save": "Save"
+  },
+  "profile": {
+    "title": "Profile",
+    "open": "Profile",
+    "change_photo": "Change photo…",
+    "remove_photo": "Remove photo",
+    "choose_photo": "Choose a profile photo",
+    "images": "Images",
+    "stoa_settings": "Stoa settings",
+    "launcher_settings": "Launcher settings"
+  },
+  "session": {
+    "lock": "Lock",
+    "logout": "Log out",
+    "suspend": "Suspend",
+    "reboot": "Restart",
+    "shutdown": "Shut down",
+    "confirm": "Click again"
+  },
+  "settings": {
+    "icon": {
+      "label": "Bar icon",
+      "description": "Glyph of the launcher button in the bar."
+    },
+    "folder_bar": {
+      "label": "Folder bar",
+      "description": "Where the folder bar sits in the launcher.",
+      "side": "Left side",
+      "bottom": "Bottom"
+    },
+    "icon_size": {
+      "label": "Icon size",
+      "description": "App icon size in pixels. Tiles grow with it."
+    },
+    "confirm_power": {
+      "label": "Confirm log out / restart / shut down",
+      "description": "Those buttons need a second click within 4 seconds."
+    },
+    "profile_command": {
+      "label": "Profile command",
+      "description": "Run this when the photo is clicked instead of opening the built-in profile page. Empty = built-in page."
+    },
+    "size": {
+      "label": "Size",
+      "description": "Launcher size. Compact 820×620, Normal 980×720, Large 1240×860 (shrunk to fit the screen).",
+      "compact": "Compact",
+      "normal": "Normal",
+      "large": "Large"
+    }
+  }
+}

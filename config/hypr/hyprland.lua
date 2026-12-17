@@ -127,7 +127,8 @@ hl.bind(mod .. " + Return", hl.dsp.exec_cmd("kitty"))
 -- which really are capitalised. Hyprland registers a bind spelled "Space"
 -- (it shows up in `hyprctl binds`) but never matches it at event time, so
 -- the bind is silently dead. Keep this lowercase.
-hl.bind(mod .. " + space", hl.dsp.exec_cmd("noctalia msg panel-toggle launcher"))
+-- Stoa launcher (Noctalia plugin); its ctl service opens the chosen size.
+hl.bind(mod .. " + space", hl.dsp.exec_cmd("noctalia msg plugin stoa/launcher:ctl all toggle"))
 hl.bind(mod .. " + Q", hl.dsp.window.close())
 hl.bind(mod .. " + F", hl.dsp.window.fullscreen({ mode = "fullscreen" }))
 hl.bind(mod .. " + SHIFT + space", hl.dsp.window.float({ action = "toggle" }))

@@ -82,7 +82,7 @@ read -r -d '' TOOLTIP <<'EOF'
   Super+Shift+1–0      Move window to workspace 1–10
 
 ▸ Apps
-  Super+Space          Launcher (Noctalia)
+  Super+Space          Launcher (Stoa)
   Super+A              App Store
   Super+B              Brave
   Super+C              Calculator
