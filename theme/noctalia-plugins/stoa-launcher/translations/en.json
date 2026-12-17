@@ -151,6 +151,14 @@
     },
     "show_session": {
       "label": "Show session buttons"
+    },
+    "spacing_h": {
+      "label": "Horizontal spacing",
+      "description": "Space between app icons side by side, in pixels. More space = fewer columns."
+    },
+    "spacing_v": {
+      "label": "Vertical spacing",
+      "description": "Space between rows of app icons, in pixels."
     }
   }
 }

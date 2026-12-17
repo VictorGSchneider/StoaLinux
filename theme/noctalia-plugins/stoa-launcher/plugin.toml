@@ -148,6 +148,26 @@ label_key = "settings.height.label"
 description_key = "settings.height.description"
 
 [[setting]]
+key       = "spacing_h"
+type      = "int"
+default   = 6
+min       = 0
+max       = 60
+step      = 2
+label_key = "settings.spacing_h.label"
+description_key = "settings.spacing_h.description"
+
+[[setting]]
+key       = "spacing_v"
+type      = "int"
+default   = 6
+min       = 0
+max       = 60
+step      = 2
+label_key = "settings.spacing_v.label"
+description_key = "settings.spacing_v.description"
+
+[[setting]]
 key       = "folder_bar"
 type      = "select"
 default   = "side"

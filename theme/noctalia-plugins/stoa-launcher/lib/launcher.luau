@@ -48,7 +48,6 @@ local store = require("./store.luau")
 local PANEL_W = 980
 local PAD = 16
 local SIDEBAR_W = 200
-local GAP = 6
 local SCROLLBAR = 14
 
 -- Glyphs offered for a folder (Tabler names).
@@ -139,6 +138,16 @@ local function tr(key, subst)
     return noctalia.tr(key)
 end
 
+-- Space between tiles, from the settings (6 px each way by default).
+local function spacing(key)
+    local v = math.floor(tonumber(cfg(key, 6)) or 6)
+    if v < 0 then v = 0 end
+    if v > 60 then v = 60 end
+    return v
+end
+local function gapH() return spacing("spacing_h") end
+local function gapV() return spacing("spacing_v") end
+
 local function tileW() return iconSize() + 44 end
 local function tileH() return iconSize() + 58 end
 
@@ -149,7 +158,7 @@ local function gridWidth()
 end
 
 local function columns()
-    local n = math.floor((gridWidth() + GAP) / (tileW() + GAP))
+    local n = math.floor((gridWidth() + gapH()) / (tileW() + gapH()))
     if n < 1 then n = 1 end
     return n
 end
@@ -670,13 +679,13 @@ local function grid(tiles, trailing)
     for _, t in ipairs(tiles) do
         row[#row + 1] = t
         if #row == cols then
-            rows[#rows + 1] = ui.row({ gap = GAP }, row)
+            rows[#rows + 1] = ui.row({ gap = gapH() }, row)
             row = {}
         end
     end
     if trailing then row[#row + 1] = trailing end
-    if #row > 0 then rows[#rows + 1] = ui.row({ gap = GAP }, row) end
-    return ui.column({ gap = GAP }, rows)
+    if #row > 0 then rows[#rows + 1] = ui.row({ gap = gapH() }, row) end
+    return ui.column({ gap = gapV() }, rows)
 end
 
 -- The empty slot at the end of a sortable grid: drop here = move to end.

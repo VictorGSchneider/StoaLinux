@@ -151,6 +151,14 @@
     },
     "show_session": {
       "label": "Mostrar botões de sessão"
+    },
+    "spacing_h": {
+      "label": "Espaçamento horizontal",
+      "description": "Espaço entre ícones lado a lado, em pixels. Mais espaço = menos colunas."
+    },
+    "spacing_v": {
+      "label": "Espaçamento vertical",
+      "description": "Espaço entre as linhas de ícones, em pixels."
     }
   }
 }
