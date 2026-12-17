@@ -192,7 +192,6 @@ enabled = [
     "stoa/memento",
     "stoa/predict",
     "stoa/keybinds",
-    "stoa/probe",
     "stoa/launcher"
 ]
 
