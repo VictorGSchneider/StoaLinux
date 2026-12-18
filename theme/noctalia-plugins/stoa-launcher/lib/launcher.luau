@@ -103,9 +103,12 @@ end
 
 -- Text sits on these cards, not straight on the panel: with Noctalia's
 -- "soft" transparency a bright wallpaper shows through the panel and
--- washes the labels out. Opacity is a setting (0.8 by default).
+-- washes the labels out. Opacity is a setting; CARD_FILL is its default
+-- (tests/check_visual_contrast.py measures the text contrast against it).
+local CARD_FILL = "surface/0.8"
 local function card()
-    local o = tonumber(cfg("card_opacity", 0.8)) or 0.8
+    local default = tonumber(CARD_FILL:match("/([0-9.]+)$"))
+    local o = tonumber(cfg("card_opacity", default)) or default
     if o < 0 then o = 0 end
     if o > 1 then o = 1 end
     return "surface/" .. (math.floor(o * 100 + 0.5) / 100)

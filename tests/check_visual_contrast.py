@@ -8,7 +8,7 @@ dependencies: it runs in CI and in the git hooks under .githooks/.
   V1  Stoa.json, dark and light: every text role on its surface reaches
       WCAG AA (4.5:1); every on_X on X reaches 4.5:1; outline, which never
       carries text, reaches the 3:1 non-text floor.
-  V2  Plugin panels: each panel.luau declares CARD_FILL = "surface/<alpha>",
+  V2  Plugin panels: each panel.luau (or its lib/*.luau) declares CARD_FILL = "surface/<alpha>",
       and with that card composited over the worst wallpaper the bar region
       has (bright for dark mode, dark for light mode) the text roles still
       reach 4.5:1 and the status colours 3:1 (they colour icons and badges).
@@ -132,10 +132,15 @@ def v2(r: Results):
         r.fail.append("V2: no plugin panels found")
     alphas = {}
     for p in panels:
-        m = re.search(r'^local\s+CARD_FILL\s*=\s*"surface/([0-9.]+)"', p.read_text(), re.M)
+        # A panel may be a thin entry point that loads its UI from lib/.
+        sources = [p, *sorted(p.parent.glob("lib/*.luau"))]
+        m = next((m for f in sources
+                  if (m := re.search(r'^local\s+CARD_FILL\s*=\s*"surface/([0-9.]+)"',
+                                     f.read_text(), re.M))), None)
         name = p.parent.name
         if not m:
-            r.fail.append(f'V2 {name}: panel.luau has no `local CARD_FILL = "surface/<alpha>"` '
+            r.fail.append(f'V2 {name}: neither panel.luau nor lib/*.luau has '
+                          '`local CARD_FILL = "surface/<alpha>"` '
                           "— text would sit straight on the transparent panel")
             continue
         alphas[name] = float(m.group(1))
