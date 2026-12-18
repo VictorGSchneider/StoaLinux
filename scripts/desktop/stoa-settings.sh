@@ -1582,6 +1582,47 @@ _fw_toggle_port() {
     fi
 }
 
+# Apps whose ports are all allowed without asking. Tapping a trusted app
+# removes it; "Add" offers the programs listening right now, or a typed path.
+_fw_trusted_menu() {
+    local fw="${STOA_BIN}/stoa-firewall"
+    while true; do
+        local choice
+        choice=$( { echo "  Add an app…"; "$fw" trusted 2>/dev/null | sed 's/^/  ✓ /'; } |
+            _yad_pipe "  Trusted apps (tap one to remove)")
+        [ -z "$choice" ] && return
+        if [[ "$choice" == *"Add an app"* ]]; then
+            local pick exe
+            pick=$( { echo "  Type a path or command…"
+                      ss -tulnpH 2>/dev/null | grep -oE 'pid=[0-9]+' | cut -d= -f2 | sort -u |
+                      while read -r pid; do readlink "/proc/$pid/exe" 2>/dev/null; done |
+                      sed 's/ (deleted)$//' | sort -u | sed 's/^/  /'; } |
+                _yad_pipe "  Trust which app? (programs listening now)")
+            [ -z "$pick" ] && continue
+            if [[ "$pick" == *"Type a path"* ]]; then
+                exe=$(_yad_input "  Binary path or command (e.g. syncthing)")
+            else
+                exe="${pick#  }"
+            fi
+            [ -z "$exe" ] && continue
+            local rc
+            STOA_FW_SOURCE=settings "$fw" trust "$exe" >/dev/null 2>&1; rc=$?
+            if [ "$rc" = 0 ]; then
+                _notify "$(basename "$exe") trusted: its ports are allowed automatically"
+            elif [ "$rc" = 2 ]; then
+                _notify "$(basename "$exe") runs scripts (Python, Node, Java…): allow its ports one by one instead"
+            else
+                _notify "Could not trust \"$exe\" (program not found?)"
+            fi
+        else
+            local exe="${choice#  ✓ }"
+            _yad_confirm "Stop trusting ${exe}?\nIts temporarily allowed ports are closed." || continue
+            STOA_FW_SOURCE=settings "$fw" untrust "$exe" >/dev/null 2>&1
+            _notify "$(basename "$exe") is no longer trusted"
+        fi
+    done
+}
+
 menu_firewall() {
     if ! command -v nft &>/dev/null; then
         _notify "nftables not installed. Run: stoa-firewall setup"
@@ -1597,6 +1638,7 @@ menu_firewall() {
             "  View ports" \
             "  Allow a port" \
             "  Block a port" \
+            "  Trusted apps" \
             "  Enable firewall" \
             "  Disable firewall" \
             "  Setup (first time)" \
@@ -1632,6 +1674,9 @@ menu_firewall() {
                 bproto=$(echo "$block_choice" | cut -d/ -f2)
                 STOA_FW_SOURCE=settings "${STOA_BIN}/stoa-firewall" deny "$bport" "$bproto" 2>/dev/null
                 _notify "Port ${bport}/${bproto} blocked"
+                ;;
+            *"Trusted apps"*)
+                _fw_trusted_menu
                 ;;
             *"Enable"*)
                 kitty -e "${STOA_BIN}/stoa-firewall" enable &

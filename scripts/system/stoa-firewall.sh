@@ -19,6 +19,9 @@
 #   stoa-firewall disable   — Disable firewall
 #   stoa-firewall monitor   — Start port monitor daemon (background)
 #   stoa-firewall authorize — Authorize a port from notification
+#   stoa-firewall trust     — Trust an app: every port it opens is allowed
+#   stoa-firewall untrust   — Stop trusting an app
+#   stoa-firewall trusted   — List trusted apps
 
 # ── Colors ──
 # ── --help ──
@@ -48,8 +51,15 @@ COMMANDS
   allowed                 list every allowed port, one per line
   rules [boot]            print the ruleset (boot = what /etc keeps for the next boot)
   active                  exit 0 if the firewall is loaded (never asks for a password)
-  monitor                 watch for new listening ports and notify, with allow/deny actions
-                          (run as a systemd user service)
+  trust APP               trust a whole app: the ports it listens on now are allowed and
+                          every port it opens later is allowed without asking (until the
+                          next reboot, then again as soon as the app reopens it).
+                          APP = binary path, command name, or PID of a running process
+  untrust APP             stop trusting APP and close the ports it had open temporarily
+                          (permanent ports stay; use "deny")
+  trusted                 list trusted apps (binary paths), one per line
+  monitor                 watch for new listening ports and notify, with allow/deny/
+                          "always allow this app" actions (run as a systemd user service)
   help                    show this help
 
 OPTIONS
@@ -61,6 +71,7 @@ RESUMO RÁPIDO
   stoa-firewall allow PORT [tcp|udp]
   stoa-firewall deny PORT [tcp|udp]
   stoa-firewall authorize PORT [tcp|udp]
+  stoa-firewall trust APP | untrust APP | trusted
   stoa-firewall -h | --help | help
 STOA_HELP
         exit 0
@@ -85,6 +96,10 @@ BOOT_ID_FILE="${STOA_FW_DIR}/boot-id"
 KNOWN_PORTS="${STOA_FW_DIR}/known-ports.list"
 NFT_RULES="/etc/nftables.d/stoa-firewall.conf"
 AUDIT_LOG="${STOA_FW_DIR}/audit.log"
+# Trusted apps: one absolute binary path per line (what /proc/PID/exe points
+# to). The process name is not used: it is truncated to 15 characters and any
+# program can pick it, so "firefox" would trust whatever calls itself that.
+TRUSTED="${STOA_FW_DIR}/trusted-apps.conf"
 
 _banner() {
     echo ""
@@ -136,7 +151,7 @@ _fw_active() {
 
 _init_dirs() {
     mkdir -p "$STOA_FW_DIR"
-    touch "$WHITELIST" "$KNOWN_PORTS"
+    touch "$WHITELIST" "$KNOWN_PORTS" "$TRUSTED"
     # First ever run: Enpass (browser integration) is the one port that stays.
     [ -e "$PERMANENT" ] || echo "10391/tcp" > "$PERMANENT"
     _boot_reset
@@ -382,6 +397,12 @@ cmd_status() {
     fi
 
     echo ""
+
+    if [ -n "$(cmd_trusted)" ]; then
+        echo -e "  ${F}  Trusted apps (every port they open is allowed):${R}"
+        cmd_trusted | sed "s/^/  $(printf '%b' "${O}")    ✓ /;s/$/$(printf '%b' "${R}")/"
+        echo ""
+    fi
 
     # Another firewall in front makes Stoa's allow rules ineffective: every
     # base chain with policy drop must accept a packet on its own.
@@ -694,6 +715,166 @@ cmd_log() {
 }
 
 # ══════════════════════════════════════════════════════════════
+#   TRUSTED APPS
+# ══════════════════════════════════════════════════════════════
+
+# Binary of a running process, or nothing (gone, or another user's process).
+_exe_of_pid() {
+    local exe
+    [[ "$1" =~ ^[0-9]+$ ]] || return 1
+    exe=$(readlink "/proc/$1/exe" 2>/dev/null) || return 1
+    exe="${exe% (deleted)}"   # upgraded while running: same app
+    [ -n "$exe" ] && printf '%s\n' "$exe"
+}
+
+# APP (binary path, command name or PID) -> absolute binary path.
+_resolve_app() {
+    local app="$1" path pid
+    [ -z "$app" ] && return 1
+    case "$app" in *$'\n'*) return 1 ;; esac
+    if [[ "$app" =~ ^[0-9]+$ ]]; then
+        _exe_of_pid "$app"; return
+    fi
+    if [[ "$app" == /* ]]; then
+        [ -f "$app" ] || grep -qxF "$app" "$TRUSTED" 2>/dev/null || return 1
+        path=$(realpath -e "$app" 2>/dev/null) || path="$app"
+        printf '%s\n' "$path"; return 0
+    fi
+    # A running process with that name says which binary really is the app
+    # (wrappers in PATH often exec something under /usr/lib or /opt).
+    for pid in $(pgrep -x "$app" 2>/dev/null); do
+        _exe_of_pid "$pid" && return 0
+    done
+    path=$(command -v -- "$app" 2>/dev/null) || return 1
+    [[ "$path" == /* ]] || return 1
+    realpath -e "$path"
+}
+
+# Programs that run other programs. Trusting /usr/bin/python3 would trust
+# every Python script on the machine, including one downloaded and forgotten,
+# so these are never trusted as a whole: their ports are asked one by one.
+_is_interpreter() {
+    local b="${1##*/}"
+    [[ "$b" =~ ^(python|pypy|node|nodejs|deno|bun|java|javaw|ruby|irb|perl|php|php-cgi|lua|luajit|tclsh|wish|Rscript|R|julia|dotnet|mono|electron|wine|wine64|wine-preloader|wine64-preloader|wineserver|bash|sh|dash|zsh|fish|ksh|mksh|tcsh|csh|busybox|env|ld-linux.*|ld-musl.*|qemu-.*|erl|beam\.smp|elixir|guile|sbcl|racket|ghc|runghc|swift|kotlin|scala|groovy|osascript)[0-9._-]*$ ]]
+}
+
+_is_trusted_exe() {
+    [ -n "$1" ] && grep -qxF -- "$1" "$TRUSTED" 2>/dev/null
+}
+
+# Ports reachable from the network that a binary listens on now: "port/proto"
+# per line. Loopback-only sockets are skipped, the firewall never sees them.
+_app_ports() {
+    local exe="$1" proto flag line addr pid
+    for proto in tcp udp; do
+        flag=-tlnpH; [ "$proto" = udp ] && flag=-ulnpH
+        while IFS= read -r line; do
+            addr=$(echo "$line" | awk '{print $4}')
+            case "$addr" in 127.*|"[::1]"*|::1*) continue ;; esac
+            for pid in $(grep -oE 'pid=[0-9]+' <<< "$line" | cut -d= -f2 | sort -u); do
+                if [ "$(_exe_of_pid "$pid")" = "$exe" ]; then
+                    echo "${addr##*:}/${proto}"; break
+                fi
+            done
+        done < <(ss "$flag" 2>/dev/null)
+    done | awk '!seen[$0]++'
+}
+
+# Allow several "port/proto" entries until reboot with ONE rules apply (one
+# password box at most). Already-allowed ones are skipped. $1 = audit note.
+_allow_entries() {
+    local note="$1" e added=()
+    shift
+    for e in "$@"; do
+        _validate_port_proto "${e%/*}" "${e#*/}" 2>/dev/null || continue
+        _is_allowed "${e%/*}" "${e#*/}" && continue
+        echo "$e" >> "$WHITELIST"; added+=("$e")
+    done
+    [ ${#added[@]} -eq 0 ] && return 0
+    if ! _apply_rules; then
+        for e in "${added[@]}"; do sed -i "\|^${e}\$|d" "$WHITELIST"; done
+        return 1
+    fi
+    for e in "${added[@]}"; do _audit allow "$e $note"; done
+    printf '%s\n' "${added[@]}"
+}
+
+cmd_trust() {
+    _init_dirs
+    local exe ports opened
+    if ! exe=$(_resolve_app "$1"); then
+        echo -e "  ${T}Usage: stoa-firewall trust <binary path | command | pid>${R}" >&2
+        [ -n "$1" ] && echo -e "  ${T}[!] Could not find the program \"$1\".${R}" >&2
+        return 1
+    fi
+    if _is_interpreter "$exe"; then
+        echo -e "  ${T}[!] ${exe} runs other programs (scripts); trusting it would trust all of them.${R}" >&2
+        echo -e "  ${S}    Its ports stay one-by-one: stoa-firewall allow PORT [tcp|udp].${R}" >&2
+        return 2
+    fi
+    if _is_trusted_exe "$exe"; then
+        echo -e "  ${S}${exe} is already trusted.${R}"
+    else
+        echo "$exe" >> "$TRUSTED"
+        printf '%s  %-9s %-11s via=%s  app=%s\n' "$(date '+%F %T')" trust "-" \
+            "${STOA_FW_SOURCE:-$(ps -o comm= -p "$PPID" 2>/dev/null)}" "$exe" >> "$AUDIT_LOG" 2>/dev/null
+        echo -e "  ${O}[✓] Trusted: ${exe}${R}"
+        echo -e "  ${S}    Every port it opens is allowed without asking.${R}"
+    fi
+    mapfile -t ports < <(_app_ports "$exe")
+    if [ ${#ports[@]} -gt 0 ]; then
+        opened=$(_allow_entries "trusted=$(basename "$exe")" "${ports[@]}") || return 1
+        [ -n "$opened" ] && echo -e "  ${O}    Allowed now: $(echo $opened)${R}"
+    fi
+    _notify "$(basename "$exe") trusted: its ports are allowed automatically"
+}
+
+cmd_untrust() {
+    _init_dirs
+    local exe e ports closed=()
+    exe=$(_resolve_app "$1") || exe="$1"
+    if ! _is_trusted_exe "$exe"; then
+        echo -e "  ${S}${1:-?} is not in the trusted list (see: stoa-firewall trusted).${R}"
+        return 1
+    fi
+    grep -vxF -- "$exe" "$TRUSTED" > "$TRUSTED.tmp"; mv -f "$TRUSTED.tmp" "$TRUSTED"
+    printf '%s  %-9s %-11s via=%s  app=%s\n' "$(date '+%F %T')" untrust "-" \
+        "${STOA_FW_SOURCE:-$(ps -o comm= -p "$PPID" 2>/dev/null)}" "$exe" >> "$AUDIT_LOG" 2>/dev/null
+    echo -e "  ${O}[✓] No longer trusted: ${exe}${R}"
+    # Close what it holds open "until reboot"; permanent ports were a separate,
+    # explicit decision and stay.
+    mapfile -t ports < <(_app_ports "$exe")
+    for e in "${ports[@]}"; do
+        grep -qxF "$e" "$WHITELIST" && ! grep -qxF "$e" "$PERMANENT" && closed+=("$e")
+    done
+    if [ ${#closed[@]} -gt 0 ]; then
+        for e in "${closed[@]}"; do sed -i "\|^${e}\$|d" "$WHITELIST"; done
+        if ! _apply_rules; then
+            printf '%s\n' "${closed[@]}" >> "$WHITELIST"; return 1
+        fi
+        for e in "${closed[@]}"; do _audit deny "$e"; done
+        echo -e "  ${O}    Closed: ${closed[*]}${R}"
+    fi
+}
+
+cmd_trusted() {
+    _init_dirs
+    sed '/^$/d;/^#/d' "$TRUSTED"
+}
+
+# Monitor start: allow what trusted apps already listen on (after a reboot
+# the temporary list is empty, and their ports were opened before the monitor).
+_trusted_sweep() {
+    local exe entries=()
+    while IFS= read -r exe; do
+        [ -z "$exe" ] && continue
+        _is_interpreter "$exe" && continue
+        mapfile -t -O "${#entries[@]}" entries < <(_app_ports "$exe")
+    done < <(cmd_trusted)
+    [ ${#entries[@]} -gt 0 ] && _allow_entries "trusted=startup" "${entries[@]}" > /dev/null
+}
+
+# ══════════════════════════════════════════════════════════════
 #   PORT MONITOR DAEMON
 # ══════════════════════════════════════════════════════════════
 
@@ -704,6 +885,7 @@ cmd_monitor() {
     # Snapshot current ports as known
     ss -tlnpH 2>/dev/null | awk '{print $4}' | rev | cut -d: -f1 | rev | sort -n > "$KNOWN_PORTS"
     ss -ulnpH 2>/dev/null | awk '{print $4}' | rev | cut -d: -f1 | rev | sort -n >> "$KNOWN_PORTS"
+    _trusted_sweep
 
     while true; do
         sleep 5
@@ -741,13 +923,23 @@ cmd_monitor() {
             # Add to known so we don't re-notify
             echo "$port" >> "$KNOWN_PORTS"
 
+            # A trusted app: allow it, no question asked.
+            local exe=""
+            exe=$(_exe_of_pid "$mpid")
+            if _is_trusted_exe "$exe"; then
+                _allow_entries "trusted=$(basename "$exe")" "${port}/${proto}" > /dev/null &&
+                    _notify "Port ${port}/${proto} allowed (trusted: ${process})"
+                continue
+            fi
+
             # Send notification with action
             # Give the first packets a moment to arrive, then say who is behind it.
             sleep 3
-            local action ctx
+            local action ctx trust_act=()
             ctx=$(_port_context "$port" "$proto" "$mpid")
+            [ -n "$exe" ] && ! _is_interpreter "$exe" && trust_act=(-A "trust=Always allow ${process}")
             action=$(notify-send -t 0 -u critical \
-                -A "allow=Allow" -A "deny=Deny" \
+                -A "allow=Allow" -A "deny=Deny" "${trust_act[@]}" \
                 "Stoa Firewall" \
                 "New port: ${port}/${proto}\n${process}${mpid:+ (pid ${mpid})}${ctx:+\n${ctx}}" \
                 2>/dev/null)
@@ -755,6 +947,9 @@ cmd_monitor() {
             case "$action" in
                 allow)
                     cmd_allow "$port" "$proto"
+                    ;;
+                trust)
+                    cmd_trust "$exe" > /dev/null
                     ;;
                 deny)
                     _notify "Port ${port}/${proto} (${process}) stays blocked"
@@ -825,9 +1020,12 @@ case "${1:-status}" in
     rules)     _init_dirs; _generate_rules "$2" ;;
     log)       cmd_log "$2" ;;
     authorize) cmd_authorize "$2" "$3" ;;
+    trust)     cmd_trust "$2" ;;
+    untrust)   cmd_untrust "$2" ;;
+    trusted)   cmd_trusted ;;
     *)
         echo -e "  ${T}Unknown command: $1${R}"
-        echo -e "  ${S}Usage: stoa-firewall {setup|status|ports|port|log|allowed|rules|allow|deny|enable|disable|monitor}${R}"
+        echo -e "  ${S}Usage: stoa-firewall {setup|status|ports|port|log|allowed|rules|allow|deny|trust|untrust|trusted|enable|disable|monitor}${R}"
         exit 1
         ;;
 esac
