@@ -14,6 +14,8 @@
 #   shell  the ~60 scripts we ship, including the extensionless ones
 #   data   the formats where a typo fails silently instead of loudly
 #   stoa   the repo-specific invariants under tests/
+#   visual palette contrast, panel card legibility, colour roles
+#          (tests/check_visual_contrast.py, see docs/DESIGN.md §3-4)
 #
 # --strict turns "tool missing, skipped" into a failure: locally a skip
 # is a convenience, in CI it would be a check quietly not running.
@@ -23,7 +25,7 @@ name: ci
 on:
   pull_request:
   push:
-    branches: [main]
+    branches: ['**']
   workflow_dispatch:
 
 permissions:
@@ -79,3 +81,13 @@ jobs:
       # Nothing to install: these are plain python3 and bash, on purpose,
       # so they stay runnable on the machine StoaLinux is installed on.
       - run: bash tests/run.sh stoa --strict
+
+  visual:
+    name: visual (contrast + colour roles)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # Plain python3 like stoa: WCAG contrast of the palette in both modes,
+      # the panel cards over the worst wallpaper, roles that exist, presets.
+      - run: bash tests/run.sh visual --strict

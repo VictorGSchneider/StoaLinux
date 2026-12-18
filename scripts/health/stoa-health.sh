@@ -106,9 +106,12 @@ _unschedule_run() {
         crontab -l 2>/dev/null | grep -vE "$_CLEANUP_CRON_RE" | crontab -
         echo "Removed the cleanup line from your crontab."; removed=1
     fi
-    if systemctl is-enabled "$unit.timer" &>/dev/null || [ -e "/etc/systemd/system/$unit.timer" ]; then
+    # STOA_SYSTEM_UNIT_DIR exists for tests/test_health_maintenance.sh, so the
+    # check looks at its sandbox instead of the real /etc of the machine running it.
+    local sdir="${STOA_SYSTEM_UNIT_DIR:-/etc/systemd/system}"
+    if systemctl is-enabled "$unit.timer" &>/dev/null || [ -e "$sdir/$unit.timer" ]; then
         sudo systemctl disable --now "$unit.timer"
-        sudo rm -f "/etc/systemd/system/$unit.service" "/etc/systemd/system/$unit.timer"
+        sudo rm -f "$sdir/$unit.service" "$sdir/$unit.timer"
         sudo systemctl daemon-reload
         echo "Removed the root systemd timer."; removed=1
     fi

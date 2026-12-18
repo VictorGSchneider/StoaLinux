@@ -11,7 +11,7 @@
 #
 # USAGE
 #   tests/run.sh                 # every group
-#   tests/run.sh shell           # one group (shell | data | stoa)
+#   tests/run.sh shell           # one group (shell | data | stoa | visual)
 #   tests/run.sh --strict        # a missing tool fails instead of skipping
 #   tests/run.sh --list          # show the groups and their checks
 #
@@ -19,6 +19,7 @@
 #   shell  syntax and shellcheck over every script we ship
 #   data   the formats a typo silently breaks: JSON, TOML, KDL, Lua/Luau, Python
 #   stoa   the repo-specific invariants under tests/check_*.py and test_*.sh
+#   visual contrast and colour-role invariants (tests/check_visual_*.py)
 
 set -uo pipefail
 
@@ -39,14 +40,15 @@ for arg in "$@"; do
         --list)
             printf '%s\n' "shell  bash -n, shellcheck" \
                           "data   JSON, TOML, KDL, Lua/Luau, Python" \
-                          "stoa   menu dispatch, shell pitfalls, config integrity, profile unseed"
+                          "stoa   menu dispatch, shell pitfalls, config integrity, profile unseed" \
+                          "visual palette contrast, card legibility, colour roles, presets"
             exit 0 ;;
-        -h|--help) sed -n '15,26p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
-        shell|data|stoa) RUN_GROUPS+=("$arg") ;;
+        -h|--help) sed -n '12,22p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+        shell|data|stoa|visual) RUN_GROUPS+=("$arg") ;;
         *) echo "run.sh: unknown argument: $arg (try --help)" >&2; exit 2 ;;
     esac
 done
-[ ${#RUN_GROUPS[@]} -eq 0 ] && RUN_GROUPS=(shell data stoa)
+[ ${#RUN_GROUPS[@]} -eq 0 ] && RUN_GROUPS=(shell data stoa visual)
 
 # ── What counts as ours ──────────────────────────────────────────────
 # One definition, used by every check. scripts/vendor/** is upstream code
@@ -204,11 +206,24 @@ group_stoa() {
     local f
     for f in tests/check_*.py; do
         [ -e "$f" ] || continue
+        case "$f" in tests/check_visual_*) continue ;; esac   # the visual group's
         _run "$(basename "$f" .py | sed 's/^check_/check: /; s/_/ /g')" python3 "$f"
     done
     for f in tests/test_*.sh; do
         [ -e "$f" ] || continue
         _run "$(basename "$f" .sh | sed 's/^test_/test: /; s/_/ /g')" bash "$f"
+    done
+}
+
+# ── visual ───────────────────────────────────────────────────────────
+# docs/DESIGN.md §3-4 as checks: WCAG contrast of the palette, panel cards
+# over the worst wallpaper, colour roles that exist, the presets.
+group_visual() {
+    printf '\n%svisual%s %scontrast and colour roles%s\n' "$B" "$R" "$S" "$R"
+    local f
+    for f in tests/check_visual_*.py; do
+        [ -e "$f" ] || continue
+        _run "$(basename "$f" .py | sed 's/^check_visual_/visual: /; s/_/ /g')" python3 "$f"
     done
 }
 
