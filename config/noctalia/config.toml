@@ -260,7 +260,7 @@ capsule_border_width = 0.0
 capsule_opacity    = 0.85
 
 start  = ["sysmon", "weather", "stoa/health:pill", "media"]
-center = ["clock", "taskbar", "launcher", "workspaces", "widget"]
+center = ["clock", "taskbar", "stoa/launcher:button", "workspaces", "widget"]
 # `stoa/drive:pill`, `stoa/health:pill` and `stoa/keybinds:pill` are the local
 # plugins in theme/noctalia-plugins/{stoa-drive,stoa-health,stoa-keybinds}
 # (plugin widgets are addressed as <plugin-id>:<entry-id>).
@@ -386,6 +386,9 @@ started = "~/.local/bin/stoa-doctor"
 # into ~/.local/share/noctalia/plugins by install.sh:
 #   stoa/drive, stoa/health,  bar pills (see [bar.default] above)
 #   stoa/keybinds
+#   stoa/launcher             the launcher (Super+Space, bar button) — replaces
+#                             the built-in one; size, folder bar side, icon
+#                             size under Settings → Plugins
 #   stoa/memento              Memento Mori desktop widget (below)
 #   stoa/predict              text-prediction popup (Super+Shift+S)
 # alexander/screen-toolkit comes from the built-in community source: screen
@@ -422,7 +425,7 @@ search-engine-url = "https://search.brave.com/search?q="
 selected-ocr-lang = "eng+pt-br"
 
 [plugins]
-enabled = ["stoa/drive", "stoa/health", "stoa/keybinds", "stoa/memento", "stoa/predict", "alexander/screen-toolkit"]
+enabled = ["stoa/drive", "stoa/health", "stoa/keybinds", "stoa/launcher", "stoa/memento", "stoa/predict", "alexander/screen-toolkit"]
 
 # ── Desktop widgets ───────────────────────────────────────────────────
 # One Memento Mori tile. No `output`: Noctalia puts it on the focused

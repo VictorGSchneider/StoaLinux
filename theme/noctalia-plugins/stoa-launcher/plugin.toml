@@ -1,0 +1,248 @@
+#  ╔══════════════════════════════════════════════════════════════╗
+#  ║  STOA LINUX — Launcher (Noctalia v5 plugin)                   ║
+#  ║  Favourites, folders and every app — a start menu for Stoa.   ║
+#  ╚══════════════════════════════════════════════════════════════╝
+#
+#  Replaces Noctalia's built-in launcher on Super+Space and in the bar.
+#  The built-in one is native code inside the noctalia binary, so it
+#  cannot be restyled from a plugin; this is a plugin panel of its own:
+#
+#    - home page: favourites + folders (category folders fill themselves,
+#      custom ones are hand-made); folder tiles show their apps as tiny
+#      icons, start-menu style
+#    - second page: every app, A–Z; hidden apps close the list, dimmed
+#    - search bar on top, folder bar on the left or along the bottom
+#    - profile photo (~/.face) + name, opening a profile page
+#    - session buttons at the bottom (lock, log out, suspend, reboot,
+#      shut down) through Noctalia's own session actions
+#    - right-click an app: pin/unpin, add to / remove from a folder,
+#      rename, open the .desktop or program location, hide, settings
+#    - drag an app onto a folder (or Favourites) in the folder bar to add
+#      it; drag tiles within Favourites or a folder to reorder them
+#    - big icons, no "recent" section
+#    - settings: width preset, free height, icon size, accent colour,
+#      card opacity, folder bar side/bottom/hidden, profile and session
+#      buttons on/off, bar icon (glyph or image)
+#
+#  The favourites/folders arrangement is stored in the plugin data dir
+#  (~/.local/state/noctalia/plugins/stoa/launcher/launcher.json or the
+#  NOCTALIA_STATE_HOME equivalent), not in this repo.
+#
+#  Placement: like every panel, Noctalia injects Attached/Floating,
+#  Position and Open-near-click settings. The defaults below match what
+#  the built-in launcher used ([shell.panel] launcher_* in config.toml):
+#  attached to the bar, centered, opening near the bar button.
+
+id          = "stoa/launcher"
+name        = "Stoa Launcher"
+version     = "1.0.0"
+author      = "stoa"
+license     = "GPL-3.0"
+icon        = "layout-grid"
+description = "Start-menu launcher: favourites, folders, all apps, search, profile and session buttons"
+tags        = ["launcher", "apps", "folders"]
+dependencies = ["yad"]
+
+# 63 = ui-glyph-object / input-select-all / ui-segmented (all shipped by
+# Noctalia 5.8, the oldest version this targets). The panel also relies
+# on drag-and-drop, panel-context-menu, panel-capture-keys,
+# scroll-reveal-key, declarative-compositing (the tile hit button is laid
+# over the tile with translateY) and module-require.
+plugin_api = 63
+
+# Bar button: put "stoa/launcher:button" where "launcher" was.
+[[widget]]
+id    = "button"
+entry = "widget.luau"
+
+  [[widget.setting]]
+  key       = "icon"
+  type      = "glyph"
+  default   = "layout-grid"
+  label_key = "settings.icon.label"
+  description_key = "settings.icon.description"
+
+  # An image instead of the glyph (the built-in launcher's
+  # launcher_custom_image); empty = use the glyph above.
+  [[widget.setting]]
+  key       = "custom_image"
+  type      = "file"
+  default   = ""
+  extensions = [".svg", ".png", ".jpg", ".jpeg", ".webp"]
+  label_key = "settings.custom_image.label"
+  description_key = "settings.custom_image.description"
+
+# Sizes. A panel's width is fixed by its manifest entry (no runtime resize
+# in the plugin API), so each width is an entry of its own and the `size`
+# setting picks which one the bar button and the ctl service open. All
+# three run lib/launcher.luau; each shim's width must match its entry.
+# Height is free: `height = "content"` makes the panel as tall as the tree
+# it renders, and the launcher renders the `height` setting (up to
+# max_height; Noctalia clamps to the screen either way).
+# Noctalia injects Attached/Floating, Position and Open-near-click per
+# entry (<entry>_placement, …), so set those on the size you use.
+[[panel]]
+id              = "compact"
+entry           = "panel-compact.luau"
+width           = 820
+height          = "content"
+max_height      = 1400
+placement       = "attached"
+position        = "center"
+open_near_click = true
+keyboard_focus  = "exclusive"
+capture_keys    = ["Up", "Down", "Left", "Right", "Return", "KP_Enter"]
+
+[[panel]]
+id              = "normal"
+entry           = "panel.luau"
+width           = 980
+height          = "content"
+max_height      = 1400
+placement       = "attached"
+position        = "center"
+open_near_click = true
+# Exclusive: the search field has the keys as soon as it opens.
+keyboard_focus  = "exclusive"
+# Arrows walk the tiles, Return opens the selected one. Printable keys
+# still reach the search field (a focused input wins those).
+capture_keys    = ["Up", "Down", "Left", "Right", "Return", "KP_Enter"]
+
+[[panel]]
+id              = "wide"
+entry           = "panel-wide.luau"
+width           = 1240
+height          = "content"
+max_height      = 1400
+placement       = "attached"
+position        = "center"
+open_near_click = true
+keyboard_focus  = "exclusive"
+capture_keys    = ["Up", "Down", "Left", "Right", "Return", "KP_Enter"]
+
+# Super+Space → `noctalia msg plugin stoa/launcher:ctl all toggle`.
+[[service]]
+id    = "ctl"
+entry = "ctl.luau"
+
+[[setting]]
+key       = "size"
+type      = "select"
+default   = "normal"
+label_key = "settings.size.label"
+description_key = "settings.size.description"
+options = [
+  { value = "compact", label_key = "settings.size.compact" },
+  { value = "normal",  label_key = "settings.size.normal" },
+  { value = "large",   label_key = "settings.size.large" },
+]
+
+[[setting]]
+key       = "height"
+type      = "int"
+default   = 720
+min       = 480
+max       = 1400
+step      = 20
+label_key = "settings.height.label"
+description_key = "settings.height.description"
+
+[[setting]]
+key       = "spacing_h"
+type      = "int"
+default   = 6
+min       = 0
+max       = 60
+step      = 2
+label_key = "settings.spacing_h.label"
+description_key = "settings.spacing_h.description"
+
+[[setting]]
+key       = "spacing_v"
+type      = "int"
+default   = 6
+min       = 0
+max       = 60
+step      = 2
+label_key = "settings.spacing_v.label"
+description_key = "settings.spacing_v.description"
+
+[[setting]]
+key       = "folder_bar"
+type      = "select"
+default   = "side"
+label_key = "settings.folder_bar.label"
+description_key = "settings.folder_bar.description"
+options = [
+  { value = "side",   label_key = "settings.folder_bar.side" },
+  { value = "bottom", label_key = "settings.folder_bar.bottom" },
+  { value = "hidden", label_key = "settings.folder_bar.hidden" },
+]
+
+[[setting]]
+key       = "icon_size"
+type      = "int"
+default   = 72
+min       = 40
+max       = 128
+step      = 4
+label_key = "settings.icon_size.label"
+description_key = "settings.icon_size.description"
+
+# ── Look ──
+[[setting]]
+key       = "accent"
+type      = "select"
+default   = "primary"
+label_key = "settings.accent.label"
+description_key = "settings.accent.description"
+options = [
+  { value = "primary",   label_key = "settings.accent.primary" },
+  { value = "secondary", label_key = "settings.accent.secondary" },
+  { value = "tertiary",  label_key = "settings.accent.tertiary" },
+  { value = "custom",    label_key = "settings.accent.custom" },
+]
+
+[[setting]]
+key       = "accent_color"
+type      = "color"
+default   = "#c49a5c"
+label_key = "settings.accent_color.label"
+visible_when = { key = "accent", values = ["custom"] }
+
+[[setting]]
+key       = "card_opacity"
+type      = "double"
+default   = 0.8
+min       = 0.0
+max       = 1.0
+step      = 0.05
+label_key = "settings.card_opacity.label"
+description_key = "settings.card_opacity.description"
+
+[[setting]]
+key       = "show_profile"
+type      = "bool"
+default   = true
+label_key = "settings.show_profile.label"
+
+[[setting]]
+key       = "show_session"
+type      = "bool"
+default   = true
+label_key = "settings.show_session.label"
+
+[[setting]]
+key       = "confirm_power"
+type      = "bool"
+default   = true
+label_key = "settings.confirm_power.label"
+description_key = "settings.confirm_power.description"
+
+[[setting]]
+key       = "profile_command"
+type      = "string"
+default   = ""
+label_key = "settings.profile_command.label"
+description_key = "settings.profile_command.description"
+advanced  = true

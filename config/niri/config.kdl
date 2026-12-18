@@ -201,7 +201,9 @@ spawn-sh-at-startup "~/.local/bin/stoa-walls boot"
 binds {
     // ── Core ──
     Mod+Return { spawn "kitty"; }
-    Mod+Space { spawn-sh "noctalia msg panel-toggle launcher"; }
+    // Stoa launcher (Noctalia plugin): the ctl service opens it at the size
+    // picked in its settings — each size is its own panel entry.
+    Mod+Space { spawn-sh "noctalia msg plugin stoa/launcher:ctl all toggle"; }
     Mod+Q repeat=false { close-window; }
     Mod+F { fullscreen-window; }
     Mod+Shift+Space { toggle-window-floating; }

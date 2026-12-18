@@ -108,7 +108,7 @@ To push your own changes back with `stoa-sync`, connect the machine to GitHub on
   <tr><td><code>Super+Return</code></td><td>Terminal (Kitty)</td><td><code>Super+Shift+B</code></td><td>Clear clipboard history</td></tr>
   <tr><td><code>Super+B</code></td><td>Browser (Brave)</td><td><code>Super+Shift+T</code></td><td>OCR (screen text)</td></tr>
   <tr><td><code>Super+C</code></td><td>Calculator (Qalculate)</td><td><code>Super+Shift+P</code></td><td>Advanced paste</td></tr>
-  <tr><td><code>Super+Space</code></td><td>Launcher (Noctalia)</td><td><code>Super+/</code></td><td>Keybinds bar</td></tr>
+  <tr><td><code>Super+Space</code></td><td>Launcher (Stoa)</td><td><code>Super+/</code></td><td>Keybinds bar</td></tr>
   <tr><td><code>Super+E</code></td><td>Files (Thunar)</td><td><code>Super+Escape</code></td><td>Lock screen</td></tr>
   <tr><td><code>Super+Shift+E</code></td><td>Files (lf)</td><td><code>Super+Q</code></td><td>Close</td></tr>
   <tr><td><code>Super+N</code></td><td>Monitor (btop)</td><td><code>Super+F</code></td><td>Fullscreen</td></tr>
