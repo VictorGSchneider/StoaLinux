@@ -54,6 +54,8 @@ COMMANDS
   trust APP               trust a whole app: the ports it listens on now are allowed and
                           every port it opens later is allowed without asking (until the
                           next reboot, then again as soon as the app reopens it).
+                          Random UDP ports (browser calls) get no rule: their replies
+                          pass anyway; open one by hand with "allow PORT udp".
                           APP = binary path, command name, or PID of a running process
   untrust APP             stop trusting APP and close the ports it had open temporarily
                           (permanent ports stay; use "deny")
@@ -780,6 +782,21 @@ _app_ports() {
     done | awk '!seen[$0]++'
 }
 
+# The ports of a trusted app worth a rule: all of _app_ports except UDP ports
+# the kernel picked at random. A browser opens one per call or QUIC session,
+# and every rule change is a password box. They work without a rule: the app
+# sends first, and the answers pass as "ct state established,related". A random
+# port that is also served on TCP (torrent clients) is a real service: kept.
+# "stoa-firewall allow PORT udp" still opens any of them by hand.
+_auto_ports() {
+    local lo=32768 hi=60999
+    read -r lo hi 2>/dev/null < /proc/sys/net/ipv4/ip_local_port_range
+    _app_ports "$1" | awk -F/ -v lo="$lo" -v hi="$hi" '
+        $2 == "tcp" { tcp[$1] = 1 }
+        $2 == "udp" && $1 >= lo && $1 <= hi && !($1 in tcp) { next }
+        { print }'
+}
+
 # Allow several "port/proto" entries until reboot with ONE rules apply (one
 # password box at most). Already-allowed ones are skipped. $1 = audit note.
 _allow_entries() {
@@ -821,7 +838,7 @@ cmd_trust() {
         echo -e "  ${O}[✓] Trusted: ${exe}${R}"
         echo -e "  ${S}    Every port it opens is allowed without asking.${R}"
     fi
-    mapfile -t ports < <(_app_ports "$exe")
+    mapfile -t ports < <(_auto_ports "$exe")
     if [ ${#ports[@]} -gt 0 ]; then
         opened=$(_allow_entries "trusted=$(basename "$exe")" "${ports[@]}") || return 1
         [ -n "$opened" ] && echo -e "  ${O}    Allowed now: $(echo $opened)${R}"
@@ -869,7 +886,7 @@ _trusted_sweep() {
     while IFS= read -r exe; do
         [ -z "$exe" ] && continue
         _is_interpreter "$exe" && continue
-        mapfile -t -O "${#entries[@]}" entries < <(_app_ports "$exe")
+        mapfile -t -O "${#entries[@]}" entries < <(_auto_ports "$exe")
     done < <(cmd_trusted)
     [ ${#entries[@]} -gt 0 ] && _allow_entries "trusted=startup" "${entries[@]}" > /dev/null
 }
@@ -883,8 +900,12 @@ cmd_monitor() {
     export STOA_FW_SOURCE=monitor
 
     # Snapshot current ports as known
-    ss -tlnpH 2>/dev/null | awk '{print $4}' | rev | cut -d: -f1 | rev | sort -n > "$KNOWN_PORTS"
-    ss -ulnpH 2>/dev/null | awk '{print $4}' | rev | cut -d: -f1 | rev | sort -n >> "$KNOWN_PORTS"
+    # ("port/proto"; loopback left out, so the same port is still noticed if it
+    # is opened to the network later)
+    { ss -tlnpH 2>/dev/null | awk '{print "tcp " $4}'
+      ss -ulnpH 2>/dev/null | awk '{print "udp " $4}'; } |
+        awk '$2 !~ /^(127\.|\[::1\]|::1)/ { n = split($2, a, ":"); print a[n] "/" $1 }' |
+        sort -u > "$KNOWN_PORTS"
     _trusted_sweep
 
     while true; do
@@ -900,15 +921,17 @@ cmd_monitor() {
             local proto local_addr pid_prog port process
             proto=$(echo "$line" | awk '{print $1}')
             local_addr=$(echo "$line" | awk '{print $2}')
+            # Loopback never goes through the firewall: nothing to ask.
+            case "$local_addr" in 127.*|"[::1]"*|::1*) continue ;; esac
             port=$(echo "$local_addr" | rev | cut -d: -f1 | rev)
             pid_prog=$(echo "$line" | awk '{print $3}')
 
             # Skip already known ports
-            grep -qx "$port" "$KNOWN_PORTS" 2>/dev/null && continue
+            grep -qx "${port}/${proto}" "$KNOWN_PORTS" 2>/dev/null && continue
 
             # Skip already whitelisted
             _is_allowed "$port" "$proto" && {
-                echo "$port" >> "$KNOWN_PORTS"
+                echo "${port}/${proto}" >> "$KNOWN_PORTS"
                 continue
             }
 
@@ -921,12 +944,14 @@ cmd_monitor() {
             fi
 
             # Add to known so we don't re-notify
-            echo "$port" >> "$KNOWN_PORTS"
+            echo "${port}/${proto}" >> "$KNOWN_PORTS"
 
-            # A trusted app: allow it, no question asked.
+            # A trusted app: allow it, no question asked (nor a rule, if the
+            # port does not need one: see _auto_ports).
             local exe=""
             exe=$(_exe_of_pid "$mpid")
             if _is_trusted_exe "$exe"; then
+                _auto_ports "$exe" | grep -qx "${port}/${proto}" || continue
                 _allow_entries "trusted=$(basename "$exe")" "${port}/${proto}" > /dev/null &&
                     _notify "Port ${port}/${proto} allowed (trusted: ${process})"
                 continue
