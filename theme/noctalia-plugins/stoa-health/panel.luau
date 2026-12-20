@@ -15,7 +15,11 @@
 --  root open a terminal for sudo. System (Btrfs) snapshots go through
 --  scripts/system/stoa-snapshot.sh the same way (status/create/setup/restore/list).
 --
---  Four views: Vitals (main) / Snapshots / Maintenance, plus Hardware —
+--  "What's slowing this down" (the Load view, and a card on the main view
+--  while an app is to blame) comes from scripts/health/stoa-load.py; it is
+--  sampled only while the panel is open.
+--
+--  Five views: Vitals (main) / Load / Snapshots / Maintenance, plus Hardware —
 --  SSD SMART, memory, CPU, GPUs, panel and battery from stoa-hardware, with
 --  buttons to run a SMART self-test or open the full smartctl report (both
 --  ask for your password through polkit).
@@ -37,6 +41,8 @@ local SNAP_BIN    = "$HOME/.local/bin/stoa-snapshot"
 local BROWSER_BIN = "$HOME/.local/bin/stoa-snapshots"
 local STATUS_BIN  = "$HOME/.local/bin/stoa-vitals-status"
 local HW_BIN      = "$HOME/.local/bin/stoa-hardware"
+local LOAD_BIN    = "$HOME/.local/bin/stoa-load"
+local FOOT_BIN    = "$HOME/.local/bin/stoa-footprint"
 local DOCTOR_LOG  = "$HOME/.config/stoa/doctor.log"
 
 -- ── UI tree node builders ──
@@ -84,7 +90,7 @@ end
 -- ── State ──
 
 local state = {
-    view = "main", -- "main" | "snapshots" | "maintenance" | "hardware"
+    view = "main", -- "main" | "load" | "snapshots" | "maintenance" | "hardware"
 
     loaded = false,
     doctorIssues = -1,
@@ -107,6 +113,13 @@ local state = {
     -- stoa-hardware's summary (the "hardware" key of the status JSON), or
     -- nil when it could not run.
     hw = nil,
+
+    -- stoa-load's answer, or nil before the first one. quitArmed is the app
+    -- whose Quit button was pressed once and waits for the second press.
+    load = nil,
+    loadBusy = false,
+    loadAt = 0,
+    quitArmed = "",
 
     -- System (Btrfs) snapshots, from `stoa-snapshot status`. Fetched only
     -- while the Snapshots view is open: snapper is too slow for the bar's
@@ -173,6 +186,21 @@ local function refreshStatus()
     end)
 end
 
+-- Takes ~1 s (it compares two samples), so never two at a time.
+local function refreshLoad()
+    if state.loadBusy then return end
+    state.loadBusy = true
+    state.loadAt = os.time()
+    noctalia.runAsync(LOAD_BIN .. " json", function(result)
+        state.loadBusy = false
+        if result.exitCode == 0 and result.stdout ~= "" then
+            local ok, parsed = pcall(noctalia.json.decode, result.stdout)
+            if ok and type(parsed) == "table" then state.load = parsed end
+        end
+        render()
+    end)
+end
+
 local function refreshSystemSnapshots()
     noctalia.runAsync(SNAP_BIN .. " status", function(result)
         state.sysLoaded = true
@@ -231,6 +259,29 @@ end
 
 local function openLog()
     noctalia.runAsync("xdg-open " .. DOCTOR_LOG)
+end
+
+-- Load ──
+
+-- Program names come from the process table, i.e. from anyone: quote them.
+local function shellQuote(s)
+    return "'" .. string.gsub(s, "'", "'\\''") .. "'"
+end
+
+-- First press arms, second press ends the app: unsaved work is at stake.
+local function quitApp(name)
+    if state.quitArmed ~= name then
+        state.quitArmed = name
+        render()
+        return
+    end
+    state.quitArmed = ""
+    runNotified("Quit " .. name, LOAD_BIN .. " quit " .. shellQuote(name), refreshLoad)
+    render()
+end
+
+local function openFootprint()
+    noctalia.runAsync(FOOT_BIN)
 end
 
 -- Hardware ──
@@ -361,6 +412,13 @@ local function goToMain()
     render()
 end
 
+local function goToLoad()
+    state.view = "load"
+    state.quitArmed = ""
+    refreshLoad()
+    render()
+end
+
 local function goToSnapshots()
     state.view = "snapshots"
     refreshSystemSnapshots()
@@ -465,6 +523,27 @@ local function hwSummaryRow()
     })
 end
 
+local function quitButton(app)
+    local text, variant = "Quit", "outline"
+    if state.quitArmed == app.name then text, variant = "Quit now?", "destructive" end
+    return btn({ text = text, controlSize = "sm", variant = variant,
+        onClick = function() quitApp(app.name) end })
+end
+
+-- nil while nothing is to blame: the card only exists when it has news.
+local function culpritCard()
+    if state.load == nil or type(state.load.culprit) ~= "table" then return nil end
+    local c = state.load.culprit
+    local actions = {}
+    if c.canQuit then actions[#actions + 1] = quitButton(c) end
+    actions[#actions + 1] = btn({ text = "Details", controlSize = "sm", variant = "outline", onClick = goToLoad })
+    return card({ gap = 6 }, {
+        lbl({ text = c.name .. " is slowing this machine", fontWeight = "bold", color = "error", fontSize = 12 }),
+        lbl({ text = "It " .. c.text .. ".", color = "on_surface_variant", fontSize = 12 }),
+        rowN({ gap = 6 }, actions),
+    })
+end
+
 local function renderMain()
     local body
     if not state.loaded then
@@ -477,7 +556,10 @@ local function renderMain()
             doctorText = string.format("%d issues · %d warnings", state.doctorIssues, state.doctorWarnings)
         end
 
-        body = scr({ flexGrow = 1, gap = 8 }, {
+        local cards = {}
+        local culprit = culpritCard()
+        if culprit ~= nil then cards[1] = culprit end
+        for _, c in ipairs({
             card({}, {
                 statRow("Doctor", doctorText),
                 statRow("Failed units", tostring(state.failedUnits)),
@@ -496,7 +578,8 @@ local function renderMain()
                 statRow("Updates pending", tostring(state.updates)),
                 statRow("Uptime", state.uptime),
             }),
-        })
+        }) do cards[#cards + 1] = c end
+        body = scr({ flexGrow = 1, gap = 8 }, cards)
     end
 
     return col({ flexGrow = 1, gap = 8, padding = 12 }, {
@@ -508,6 +591,7 @@ local function renderMain()
         }),
         body,
         rowN({ gap = 6 }, {
+            btn({ text = "What's slow?", flexGrow = 1, controlSize = "sm", variant = "outline", onClick = goToLoad }),
             btn({ text = "Run Doctor", flexGrow = 1, controlSize = "sm", onClick = runDoctor }),
             btn({ text = "Open Log", flexGrow = 1, controlSize = "sm", variant = "outline", onClick = openLog }),
         }),
@@ -516,6 +600,60 @@ local function renderMain()
             btn({ text = "Snapshots", flexGrow = 1, controlSize = "sm", variant = "outline", onClick = goToSnapshots }),
             btn({ text = "Maintenance", flexGrow = 1, controlSize = "sm", variant = "outline", onClick = goToMaintenance }),
         }),
+    })
+end
+
+-- ── Load view ──
+
+local function loadRow(app, pct, value)
+    local name = app.name
+    if app.procs > 1 then name = string.format("%s ×%.0f", name, app.procs) end
+    local row = {
+        lbl({ text = name, fontSize = 12, flexGrow = 1 }),
+        lbl({ text = value, color = "on_surface_variant", fontSize = 12 }),
+    }
+    if app.canQuit then row[#row + 1] = quitButton(app) end
+    return col({ gap = 4 }, {
+        rowN({ align = "center", gap = 8 }, row),
+        prog({ progress = math.min(1, pct / 100.0), fill = "primary", track = "surface_container" }),
+    })
+end
+
+local function renderLoad()
+    local children = {}
+    if state.load == nil then
+        children[1] = card({}, { lbl({ text = "Measuring…", color = "on_surface_variant", fontSize = 12 }) })
+    else
+        local verdict = { text = "Nothing is slowing this machine down", color = "secondary", fontSize = 12 }
+        if type(state.load.culprit) == "table" then
+            local c = state.load.culprit
+            verdict = { text = c.name .. " " .. c.text, color = "error", fontSize = 12 }
+        end
+        children[1] = card({}, { lbl(verdict) })
+
+        local cpu = { lbl({ text = string.format("Processor · %.0f%%", state.load.cpuPct or 0),
+            fontWeight = "bold", fontSize = 12 }) }
+        for i, a in ipairs(state.load.byCpu or {}) do
+            if i > 5 or a.cpuPct < 1 then break end
+            cpu[#cpu + 1] = loadRow(a, a.cpuPct, string.format("%.0f%%", a.cpuPct))
+        end
+        if #cpu == 1 then
+            cpu[2] = lbl({ text = "Every app is under 1%", color = "on_surface_variant", fontSize = 12 })
+        end
+        children[2] = card({}, cpu)
+
+        local mem = { lbl({ text = string.format("Memory · %.0f%% available", state.load.memFreePct or 0),
+            fontWeight = "bold", fontSize = 12 }) }
+        for i, a in ipairs(state.load.byMem or {}) do
+            if i > 5 then break end
+            mem[#mem + 1] = loadRow(a, a.memPct, string.format("%.1f GiB", a.memGiB))
+        end
+        children[3] = card({}, mem)
+    end
+    return col({ flexGrow = 1, gap = 8, padding = 12 }, {
+        header("What's slow?", goToMain),
+        scr({ flexGrow = 1, gap = 8 }, children),
+        btn({ text = "Measure again", controlSize = "sm", variant = "outline", onClick = refreshLoad }),
     })
 end
 
@@ -801,6 +939,7 @@ local function renderMaintenance()
             btn({ text = "Cleanup (my files, no sudo)", controlSize = "sm", variant = "outline", onClick = cleanupUser }),
             scheduleButton(),
             sep({ opacity = 0.3 }),
+            btn({ text = "What fills the disk? (Footprint)", controlSize = "sm", variant = "outline", onClick = openFootprint }),
             btn({ text = "File locksmith", controlSize = "sm", variant = "ghost", onClick = openLocksmith }),
         }),
     })
@@ -808,7 +947,9 @@ end
 
 function render()
     local tree = renderMain()
-    if state.view == "snapshots" then
+    if state.view == "load" then
+        tree = renderLoad()
+    elseif state.view == "snapshots" then
         tree = renderSnapshots()
     elseif state.view == "maintenance" then
         tree = renderMaintenance()
@@ -822,8 +963,10 @@ end
 
 function onOpen(context)
     state.view = "main"
+    state.quitArmed = ""
     panel.setWantsSecondTicks(true)
     refreshStatus()
+    refreshLoad()
     render()
 end
 
@@ -833,4 +976,5 @@ end
 
 function update()
     refreshStatus()
+    if os.time() - state.loadAt >= 10 then refreshLoad() end
 end
