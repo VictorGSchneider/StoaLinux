@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Stoa Sift
+GenericName=Folder Rules
+Comment=File downloads and other folders by rules, with preview and undo
+Exec=stoa-sift
+Icon=folder-saved-search
+Terminal=false
+Categories=Utility;GTK;
+StartupNotify=true
+StartupWMClass=org.stoa.Sift
+Keywords=organize;rules;downloads;folders;rename;

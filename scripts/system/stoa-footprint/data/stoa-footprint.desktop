@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Stoa Footprint
+GenericName=Disk Usage Map
+Comment=See what fills the disk and clear it
+Exec=stoa-footprint
+Icon=drive-harddisk
+Terminal=false
+Categories=Utility;System;GTK;
+StartupNotify=true
+StartupWMClass=org.stoa.Footprint
+Keywords=disk;space;usage;treemap;cleanup;

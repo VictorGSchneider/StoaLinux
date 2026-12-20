@@ -1,0 +1,73 @@
+#!/usr/bin/env python3
+"""stoa-sift — rules that file your folders, with a preview and an undo.
+
+    stoa-sift [FOLDER]         open the rules (for FOLDER, when given)
+    stoa-sift --like FILE      start a rule from this file
+    stoa-sift list             the rules, in words
+    stoa-sift preview [FOLDER] what the rules that are on would do now
+    stoa-sift run              do it once
+    stoa-sift undo [ID]        put the last moved file back (or that one)
+    stoa-sift watch            keep doing it (the stoa-sift user service)
+
+RESUMO RÁPIDO
+    stoa-sift [FOLDER] | --like FILE
+    stoa-sift list | preview [FOLDER] | run | undo [ID] | watch
+    stoa-sift -h | --help
+
+Never overwrites, never deletes. Rules: ~/.config/stoa/sift.json.
+"""
+
+import os
+import sys
+
+# Installed as a symlink in ~/.local/bin; the package is next to the real file.
+sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
+
+from stoa_sift import core  # noqa: E402
+
+
+def main() -> int:
+    argv = sys.argv[1:]
+    cmd = argv[0] if argv else ""
+    if cmd in ("-h", "--help"):
+        print(__doc__.strip())
+        return 0
+    if cmd == "list":
+        for r in core.load():
+            print(f"[{'on ' if r.enabled else 'off'}] {r.name} — {r.sentence()}")
+        return 0
+    if cmd == "preview":
+        rules = [r for r in core.load() if r.enabled]
+        folders = [core.expand(os.path.abspath(argv[1]))] if len(argv) > 1 else \
+            list(dict.fromkeys(core.expand(r.folder) for r in rules))
+        for f in folders:
+            for s in core.plan(rules, f):
+                print(f"{core.tilde(s.source)}  " + (f"→ {core.tilde(s.target)}" if s.rule else f"·  {s.why_not}"))
+        return 0
+    if cmd == "run":
+        done, problems = core.run_enabled()
+        for m in done:
+            print(f"{core.tilde(m['from'])} → {core.tilde(m['to'])}")
+        for p in problems:
+            print(p, file=sys.stderr)
+        return 1 if problems else 0
+    if cmd == "undo":
+        last = argv[1] if len(argv) > 1 else next(
+            (m["id"] for m in core.history() if not m["undone"] and not m["failed"]), "")
+        try:
+            print("Back at " + core.tilde(core.undo(last)))
+            return 0
+        except core.RuleError as e:
+            print(f"stoa-sift: {e}", file=sys.stderr)
+            return 1
+    if cmd == "watch":
+        try:
+            core.watch()
+        except KeyboardInterrupt:
+            return 0
+    from stoa_sift.app import main as app_main
+    return app_main(argv)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

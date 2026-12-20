@@ -5509,118 +5509,14 @@ _disk_unmount() {
     _notify "Unmounted $dev"
 }
 
-# ── Disk Usage Analyzer (du-based) ──
-_disk_usage_scan() {
-    local target
-    target=$(_yad_select "  Analyze directory" \
-        "  ~ (Home)" \
-        "  / (Root)" \
-        "  Custom path")
-    [ -z "$target" ] && return
-
-    case "$target" in
-        *Home*)   target="$HOME" ;;
-        *Root*)   target="/" ;;
-        *Custom*) target=$(_yad_input "  Path to analyze")
-                  [ -z "$target" ] && return
-                  [ ! -d "$target" ] && { _notify "Not a directory: $target"; return; }
-                  ;;
-    esac
-
-    _notify "Scanning $target..."
-
-    local lines=()
-    lines+=("─── Disk Usage: $target ───")
-    lines+=("")
-
-    # Top 20 largest subdirectories (depth 1)
-    while IFS= read -r line; do
-        [ -z "$line" ] && continue
-        local size dir
-        size=$(echo "$line" | awk '{print $1}')
-        dir=$(echo "$line" | awk '{$1=""; print $0}' | xargs)
-        lines+=("  $size    $dir")
-    done < <(du -h --max-depth=1 "$target" 2>/dev/null | sort -rh | head -20)
-
-    lines+=("")
-    lines+=("─── Total ───")
-    local total
-    total=$(du -sh "$target" 2>/dev/null | awk '{print $1}')
-    lines+=("  $total    $target")
-
-    local selected
-    selected=$(printf '%s\n' "${lines[@]}" | _yad_pipe "  Usage — select to drill down")
-
-    # Drill-down: if user selects a directory, scan it recursively
-    if [ -n "$selected" ]; then
-        local subdir
-        subdir=$(echo "$selected" | awk '{print $NF}')
-        if [ -d "$subdir" ]; then
-            _disk_usage_drill "$subdir"
-        fi
-    fi
-}
-
-_disk_usage_drill() {
-    local target="$1"
-
-    while true; do
-        local lines=()
-        lines+=("─── $target ───")
-        lines+=("  ← Back")
-
-        while IFS= read -r line; do
-            [ -z "$line" ] && continue
-            local size dir
-            size=$(echo "$line" | awk '{print $1}')
-            dir=$(echo "$line" | awk '{$1=""; print $0}' | xargs)
-            [ "$dir" = "$target" ] && continue
-            lines+=("  $size    $dir")
-        done < <(du -h --max-depth=1 "$target" 2>/dev/null | sort -rh | head -25)
-
-        local selected
-        selected=$(printf '%s\n' "${lines[@]}" | _yad_pipe "  Usage")
-        [ -z "$selected" ] && return
-        [[ "$selected" == *"Back"* ]] && return
-
-        local subdir
-        subdir=$(echo "$selected" | awk '{print $NF}')
-        if [ -d "$subdir" ]; then
-            _disk_usage_drill "$subdir"
-        fi
-    done
-}
-
-# ── Largest files finder ──
-_disk_largest_files() {
-    local target
-    target=$(_yad_select "  Find largest files" \
-        "  ~ (Home)" \
-        "  / (Root)" \
-        "  Custom path")
-    [ -z "$target" ] && return
-
-    case "$target" in
-        *Home*)   target="$HOME" ;;
-        *Root*)   target="/" ;;
-        *Custom*) target=$(_yad_input "  Path")
-                  [ -z "$target" ] && return ;;
-    esac
-
-    _notify "Searching $target..."
-
-    local lines=()
-    lines+=("─── Largest Files in $target ───")
-
-    while IFS= read -r line; do
-        [ -z "$line" ] && continue
-        local size file
-        size=$(echo "$line" | awk '{print $1}')
-        file=$(echo "$line" | awk '{$1=""; print $0}' | xargs)
-        lines+=("  $size    $file")
-    done < <(find "$target" -xdev -type f -exec du -h {} + 2>/dev/null | sort -rh | head -30)
-
-    printf '%s\n' "${lines[@]}" | _yad_pipe "  Large Files"
+# ── Disk map ──
+# stoa-footprint (GTK4) replaced the du lists that used to live here: the
+# same numbers as a map, what grew since the last look, and a review sheet
+# before anything goes to the Trash.
+_disk_footprint() {
+    local bin="${HOME}/.local/bin/stoa-footprint"
+    [ -x "$bin" ] || { _notify "stoa-footprint is not installed — run install.sh"; return; }
+    setsid -f "$bin" >/dev/null 2>&1
 }
 
 # ── Filesystem check ──
@@ -5921,8 +5817,7 @@ menu_disks() {
         local choice
         choice=$(_yad_select "  Disks & Storage (${used:-?}/${total:-?} — ${pct:-?})" \
             "  Overview" \
-            "  Disk Usage Analyzer" \
-            "  Largest Files" \
+            "  What Fills the Disk (Footprint)" \
             "  Mount Partition" \
             "  Unmount Partition" \
             "  SMART Health" \
@@ -5938,8 +5833,7 @@ menu_disks() {
 
         case "$choice" in
             *Overview*)      _disk_overview | _yad_pipe "  Disks" ;;
-            *Analyzer*)      _disk_usage_scan ;;
-            *"Largest Files"*) _disk_largest_files ;;
+            *Footprint*)     _disk_footprint ;;
             *"Mount P"*)     _disk_mount ;;
             *"Unmount"*)     _disk_unmount ;;
             *SMART*)         _disk_smart ;;
