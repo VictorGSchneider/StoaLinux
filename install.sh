@@ -187,6 +187,8 @@ fi
 
 # ── Apps ──
 _link "${STOA_DIR}/config/kitty/kitty.conf" "${CONFIG_DIR}/kitty/kitty.conf"
+# Ctrl+Shift+I: explain the last command's output (kitten, see the file)
+_link "${STOA_DIR}/config/kitty/stoa_explain.py" "${CONFIG_DIR}/kitty/stoa_explain.py"
 _link "${STOA_DIR}/config/nvim/init.vim"            "${CONFIG_DIR}/nvim/init.vim"
 _link "${STOA_DIR}/config/nvim/colors/stoa.vim"     "${CONFIG_DIR}/nvim/colors/stoa.vim"
 _link "${STOA_DIR}/config/zathura/zathurarc"        "${CONFIG_DIR}/zathura/zathurarc"
@@ -330,6 +332,8 @@ _link "${STOA_DIR}/scripts/ai/data/stoa-models-ollama.service"   "${CONFIG_DIR}/
 _link "${STOA_DIR}/scripts/ai/data/stoa-models-watch.service"       "${CONFIG_DIR}/systemd/user/stoa-models-watch.service"
 _link "${STOA_DIR}/scripts/localai/data/stoa-localai.service"      "${CONFIG_DIR}/systemd/user/stoa-localai.service"
 _link "${STOA_DIR}/scripts/unsloth/data/stoa-unsloth.service"      "${CONFIG_DIR}/systemd/user/stoa-unsloth.service"
+# Not enabled here: stoa-sift enables it when you turn a rule on.
+_link "${STOA_DIR}/config/systemd/user/stoa-sift.service"          "${CONFIG_DIR}/systemd/user/stoa-sift.service"
 _link "${STOA_DIR}/config/localai/models.yaml"                  "${CONFIG_DIR}/localai/models.yaml"
 if systemctl --user show-environment >/dev/null 2>&1; then
     systemctl --user daemon-reload 2>/dev/null || true
@@ -395,9 +399,20 @@ _link "${STOA_DIR}/scripts/system/stoa-snapshot.sh"      "${HOME}/.local/bin/sto
 # Snapshot browser (GTK4): what is inside each package snapshot and config
 # backup. Opened from the stoa-health panel; also in the app launcher.
 _link "${STOA_DIR}/scripts/system/stoa-snapshots/stoa-snapshots" "${HOME}/.local/bin/stoa-snapshots"
+# What is slowing the machine down (Stoa Health → Load).
+_link "${STOA_DIR}/scripts/health/stoa-load.py"          "${HOME}/.local/bin/stoa-load"
+# Disk map (GTK4), folder rules (GTK4 + watcher), and the byte-level look
+# behind Thunar's Properties → Stoa page (setup/enable-thunar-plugin.sh).
+_link "${STOA_DIR}/scripts/system/stoa-footprint/stoa-footprint" "${HOME}/.local/bin/stoa-footprint"
+_link "${STOA_DIR}/scripts/files/stoa-sift/stoa-sift"    "${HOME}/.local/bin/stoa-sift"
+_link "${STOA_DIR}/scripts/files/stoa-inspect.py"        "${HOME}/.local/bin/stoa-inspect"
 mkdir -p "${HOME}/.local/share/applications"
 _link "${STOA_DIR}/scripts/system/stoa-snapshots/data/stoa-snapshots.desktop" \
       "${HOME}/.local/share/applications/stoa-snapshots.desktop"
+_link "${STOA_DIR}/scripts/system/stoa-footprint/data/stoa-footprint.desktop" \
+      "${HOME}/.local/share/applications/stoa-footprint.desktop"
+_link "${STOA_DIR}/scripts/files/stoa-sift/data/stoa-sift.desktop" \
+      "${HOME}/.local/share/applications/stoa-sift.desktop"
 _link "${STOA_DIR}/scripts/ai/data/stoa-models.desktop" \
       "${HOME}/.local/share/applications/stoa-models.desktop"
 _link "${STOA_DIR}/scripts/localai/data/stoa-localai.desktop" \
