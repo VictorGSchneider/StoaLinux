@@ -1,0 +1,63 @@
+#!/usr/bin/env python3
+"""stoa-footprint — see what fills the disk, and clear it.
+
+    stoa-footprint [FOLDER]              open the map (default: your home)
+    stoa-footprint scan [FOLDER]         the biggest items, in the terminal
+    stoa-footprint scan [FOLDER] --json  the same as JSON
+
+RESUMO RÁPIDO
+    stoa-footprint [FOLDER]
+    stoa-footprint scan [FOLDER] [--json]
+    stoa-footprint -h | --help
+
+Stays on the folder's own filesystem (mounted drives are skipped) and counts
+what files occupy on disk. Nothing is removed outside the review sheet, and
+from there only to the Trash.
+"""
+
+import json
+import os
+import sys
+
+# Installed as a symlink in ~/.local/bin; the package is next to the real file.
+sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
+
+from stoa_footprint import core  # noqa: E402
+
+
+def scan(argv: list[str]) -> int:
+    as_json = "--json" in argv
+    rest = [a for a in argv if a != "--json"]
+    path = os.path.abspath(rest[0]) if rest else os.path.expanduser("~")
+    if not os.path.isdir(path):
+        print(f"stoa-footprint: not a folder: {path}", file=sys.stderr)
+        return 1
+    root = core.scan(path)
+    then = core.previous(path)
+    core.remember(root)
+    rows = [{"path": n.path, "bytes": n.size, "dir": n.is_dir,
+             "change": core.change(n, then)} for n in root.children[:25]]
+    if as_json:
+        print(json.dumps({"path": path, "bytes": root.size, "unreadable": root.unreadable,
+                          "items": rows}))
+        return 0
+    print(f"{core.human(root.size):>10}  {path}")
+    for r in rows:
+        grew = f"  {core.signed(r['change'])}" if r["change"] else ""
+        print(f"{core.human(r['bytes']):>10}  {os.path.basename(r['path'])}{'/' if r['dir'] else ''}{grew}")
+    return 0
+
+
+def main() -> int:
+    argv = sys.argv[1:]
+    if argv[:1] in (["-h"], ["--help"]):
+        print(__doc__.strip())
+        return 0
+    if argv[:1] == ["scan"]:
+        return scan(argv[1:])
+    from stoa_footprint.app import main as app_main
+    return app_main(argv)
+
+
+if __name__ == "__main__":
+    sys.exit(main())
