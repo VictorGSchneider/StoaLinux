@@ -63,8 +63,9 @@ done
 BUILD="$(mktemp -d)"
 trap 'rm -rf "$BUILD"' EXIT
 # Into a temp dir, so the checkout keeps no build output.
+read -ra PKG_FLAGS <<< "$(pkg-config --cflags --libs thunarx-3)"
 cc -std=gnu11 -O2 -Wall -Wextra -fPIC -shared -o "$BUILD/thunar-stoa.so" \
-    "$SRC/thunar-stoa.c" $(pkg-config --cflags --libs thunarx-3) \
+    "$SRC/thunar-stoa.c" "${PKG_FLAGS[@]}" \
     || _fail "build failed"
 _ok "built"
 
