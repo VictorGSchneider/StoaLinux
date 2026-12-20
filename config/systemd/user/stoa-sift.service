@@ -1,0 +1,13 @@
+[Unit]
+Description=Stoa Sift — file folders by your rules
+
+# Enabled by stoa-sift when a rule is turned on, disabled with the last one.
+[Service]
+ExecStart=%h/.local/bin/stoa-sift watch
+Restart=on-failure
+RestartSec=30
+Nice=10
+IOSchedulingClass=idle
+
+[Install]
+WantedBy=default.target
