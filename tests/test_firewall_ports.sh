@@ -61,9 +61,16 @@ case "$*" in
         echo 'LISTEN 0      4096         0.0.0.0:9191       0.0.0.0:*    users:(("syncthing",pid=6161,fd=8))'
         [ -e "$STUB_PHASE4" ] && \
         echo 'LISTEN 0      4096         0.0.0.0:9393       0.0.0.0:*    users:(("syncthing",pid=6161,fd=9))'
+        [ -e "$STUB_PHASE5" ] && {
+        echo 'LISTEN 0      512        127.0.0.1:9494       0.0.0.0:*    users:(("claude",pid=7171,fd=35))'
+        echo 'LISTEN 0      4096         0.0.0.0:42222      0.0.0.0:*    users:(("syncthing",pid=6161,fd=11))'; }
         ;;
     *)
         echo 'UNCONN 0      0            0.0.0.0:5353       0.0.0.0:*    users:(("avahi-daemon",pid=700,fd=12))'
+        [ -e "$STUB_PHASE5" ] && {
+        echo 'UNCONN 0      0        192.168.0.6:41111      0.0.0.0:*    users:(("syncthing",pid=6161,fd=10))'
+        echo 'UNCONN 0      0            0.0.0.0:42222      0.0.0.0:*    users:(("syncthing",pid=6161,fd=12))'
+        echo 'UNCONN 0      0            0.0.0.0:9595       0.0.0.0:*    users:(("syncthing",pid=6161,fd=13))'; }
         ;;
 esac
 exit 0
@@ -184,6 +191,27 @@ for _ in $(seq 1 24); do grep -q '^9393/' "$WL" && break; sleep 0.5; done
 _stop_monitor
 _check "T7 monitor auto-allows a trusted app's new port" "9393/tcp" "$(grep '^9393/' "$WL")"
 _check "T8 …without an Allow/Deny question"         "0" "$(grep -c 'allow=Allow' "$TMP/notify.log")"
+
+# A browser call opens a random UDP port each time. Replies to it already pass
+# (ct state established), so a rule would only cost a password box per call.
+timeout 40 env PATH="$TMP/bin:$PATH" XDG_CONFIG_HOME="$TMP/config" STUB_LOG="$TMP/sudo.log" \
+    STUB_PHASE2="$TMP/phase2" STUB_PHASE3="$TMP/phase3" STUB_PHASE4="$TMP/phase4" \
+    STUB_PHASE5="$TMP/phase5" STUB_SYNC="$TMP/opt/syncthing" NOTIFY_LOG="$TMP/notify.log" \
+    bash scripts/system/stoa-firewall.sh monitor > "$TMP/monitor3.out" 2>&1 &
+MON_PID=$!
+sleep 1; : > "$TMP/notify.log"; touch "$TMP/phase5"
+# 9595 is the last line of ss, so once it is in the others were looked at.
+for _ in $(seq 1 50); do grep -q '^9595/' "$WL" && break; sleep 0.5; done
+_stop_monitor
+_check "E1 a trusted app's random UDP port gets no rule" "" "$(grep '^41111/' "$WL")"
+_check "E2 …its fixed UDP port does"                "9595/udp" "$(grep '^9595/' "$WL")"
+_check "E3 …and so does a random port it also serves on TCP" "42222/tcp 42222/udp" "$(grep '^42222/' "$WL" | xargs)"
+_check "E4 a loopback-only port is never asked about" "0" "$(grep -c '9494' "$TMP/notify.log")"
+_check "E5 …nor allowed"                            "" "$(grep '^9494/' "$WL")"
+: > "$TMP/sudo.log"
+env PATH="$TMP/bin:$PATH" XDG_CONFIG_HOME="$TMP/config" STUB_LOG="$TMP/sudo.log" STUB_PHASE5="$TMP/phase5" \
+    STUB_SYNC="$TMP/opt/syncthing" bash scripts/system/stoa-firewall.sh trust "$TMP/opt/syncthing" > /dev/null 2>&1
+_check "E6 trust skips the random UDP port too"     "" "$(grep '^41111/' "$WL")"
 _fw untrust syncthing-missing > /dev/null; rc=$?
 _check "T9 untrust of an unknown app fails"         "1" "$rc"
 _fw untrust "$TMP/opt/syncthing" > /dev/null
